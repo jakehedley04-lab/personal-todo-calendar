@@ -33,7 +33,9 @@ You only need to do steps 1–3 once.
 Easiest way (no Git needed):
 1. Open <https://github.com/jakehedley04-lab/personal-todo-calendar>.
 2. Click the green **Code** button → **Download ZIP**.
-3. Unzip it somewhere permanent, e.g. `C:\todo-calendar`. (Not in Downloads, so you don't delete it by accident.)
+3. Unzip it to **`C:\todo-calendar`** (or anywhere in your own user folder).
+   - ⚠️ **Not** inside `C:\Program Files`: Windows locks that folder and the app can't install or save data there.
+   - Not in Downloads either, so you don't delete it by accident.
 
 If you have Git installed you can instead run `git clone https://github.com/jakehedley04-lab/personal-todo-calendar.git C:\todo-calendar`. This makes updating to later stages easier (`git pull`).
 
