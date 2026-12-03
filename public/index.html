@@ -3,6 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111317" media="(prefers-color-scheme: dark)">
   <title>To-Do</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/style.css">
@@ -11,30 +13,111 @@
   <main class="wrap">
     <header class="topbar">
       <h1>To-Do</h1>
-      <div class="actions">
-        <button type="button" id="settings-btn">Settings</button>
-        <button type="button" id="logout-btn">Log out</button>
-      </div>
+      <button type="button" id="settings-btn" class="icon-btn" aria-label="Settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm7.4-2.5.1-1-.1-1 2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3.3h-4L10.6 6a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L6.5 11l-.1 1 .1 1-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1l.4 2.6h4l.4-2.6c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5-2.1-1.6Z"/></svg>
+      </button>
     </header>
 
-    <section id="home" class="card">
-      <h2>You're logged in<span id="who"></span></h2>
-      <p class="muted">Stage 1 is working: account, login, staying logged in, and logout.
-        Tasks arrive in Stage 2.</p>
-    </section>
+    <!-- Add a task -->
+    <form id="add-form" class="add-card" autocomplete="off">
+      <input id="add-title" class="add-input" type="text" placeholder="What needs doing?"
+             maxlength="200" enterkeyhint="done" aria-label="New task">
+      <div id="add-options" class="add-options hidden">
+        <div class="seg" role="radiogroup" aria-label="Type">
+          <button type="button" role="radio" data-type="specific" aria-checked="true">Specific</button>
+          <button type="button" role="radio" data-type="routine" aria-checked="false">Routine</button>
+          <button type="button" role="radio" data-type="goal" aria-checked="false">Goal</button>
+        </div>
 
-    <section id="settings" class="card hidden">
-      <h2>Change password</h2>
-      <form id="password-form">
-        <label for="current">Current password</label>
-        <input id="current" type="password" autocomplete="current-password" required>
-        <label for="new">New password (at least 8 characters)</label>
-        <input id="new" type="password" autocomplete="new-password" minlength="8" required>
-        <button class="primary block" type="submit">Change password</button>
-        <div id="pw-msg" role="status"></div>
-      </form>
-    </section>
+        <div id="opt-specific">
+          <div class="chips" role="radiogroup" aria-label="Due">
+            <button type="button" class="chip" role="radio" data-when="today" aria-checked="true">Today</button>
+            <button type="button" class="chip" role="radio" data-when="tomorrow" aria-checked="false">Tomorrow</button>
+            <label class="chip date-chip" id="pick-chip">
+              <span id="pick-label">Pick date</span>
+              <input type="date" id="add-date" aria-label="Pick a date">
+            </label>
+          </div>
+          <label for="add-remind" class="small-label">Remind me early</label>
+          <select id="add-remind">
+            <option value="">No early reminder</option>
+            <option value="1">1 day before</option>
+            <option value="3">3 days before</option>
+            <option value="7">7 days before</option>
+            <option value="14">14 days before</option>
+          </select>
+        </div>
+        <p id="opt-routine" class="muted hidden">Routines arrive in Stage 3.</p>
+        <p id="opt-goal" class="muted hidden">Goals arrive in Stage 5.</p>
+
+        <div class="add-actions">
+          <button type="button" id="add-cancel">Cancel</button>
+          <button type="submit" id="add-btn" class="primary">Add</button>
+        </div>
+      </div>
+    </form>
+
+    <!-- Tabs -->
+    <nav class="tabs" role="tablist" aria-label="Views">
+      <button role="tab" data-view="today" aria-selected="true">Today</button>
+      <button role="tab" data-view="tomorrow" aria-selected="false">Tomorrow</button>
+      <button role="tab" data-view="coming" aria-selected="false">Coming Up</button>
+      <button role="tab" data-view="week" aria-selected="false">This Week</button>
+      <button role="tab" data-view="month" aria-selected="false">This Month</button>
+      <button role="tab" data-view="goals" aria-selected="false">Goals</button>
+    </nav>
+
+    <section id="view" aria-live="polite"></section>
   </main>
+
+  <!-- Edit a task -->
+  <dialog id="edit-dialog" aria-labelledby="edit-heading">
+    <form id="edit-form" method="dialog">
+      <h2 id="edit-heading">Edit task</h2>
+      <label for="edit-title">Task</label>
+      <input id="edit-title" type="text" maxlength="200" required>
+      <label for="edit-date">Due date</label>
+      <input id="edit-date" type="date" required>
+      <label for="edit-remind">Remind me early</label>
+      <select id="edit-remind">
+        <option value="">No early reminder</option>
+        <option value="1">1 day before</option>
+        <option value="3">3 days before</option>
+        <option value="7">7 days before</option>
+        <option value="14">14 days before</option>
+      </select>
+      <label for="edit-notes">Notes</label>
+      <textarea id="edit-notes" rows="3" maxlength="2000"></textarea>
+      <div class="error" id="edit-error" role="alert"></div>
+      <div class="dialog-actions">
+        <button type="button" id="edit-delete" class="danger">Delete</button>
+        <span class="spacer"></span>
+        <button type="button" id="edit-cancel">Cancel</button>
+        <button type="submit" class="primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Settings -->
+  <dialog id="settings-dialog" aria-labelledby="settings-heading">
+    <div class="dialog-head">
+      <h2 id="settings-heading">Settings</h2>
+      <button type="button" id="settings-close" class="icon-btn" aria-label="Close">✕</button>
+    </div>
+    <p class="muted">Logged in as <strong id="who"></strong></p>
+    <form id="password-form">
+      <h3>Change password</h3>
+      <label for="current">Current password</label>
+      <input id="current" type="password" autocomplete="current-password" required>
+      <label for="new">New password (at least 8 characters)</label>
+      <input id="new" type="password" autocomplete="new-password" minlength="8" required>
+      <button class="block" type="submit">Change password</button>
+      <div id="pw-msg" role="status"></div>
+    </form>
+    <button type="button" id="logout-btn" class="block danger">Log out</button>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="/app.js"></script>
 </body>
 </html>

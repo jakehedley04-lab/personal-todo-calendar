@@ -26,6 +26,23 @@ const MIGRATIONS = [
     value TEXT NOT NULL
   );
   `,
+  // 2: Stage 2 - tasks (specific tasks now; routines, goals and steps use the same table later)
+  `
+  CREATE TABLE tasks (
+    id                 INTEGER PRIMARY KEY,
+    type               TEXT NOT NULL CHECK (type IN ('specific', 'routine', 'goal', 'step')),
+    title              TEXT NOT NULL,
+    parent_goal_id     INTEGER REFERENCES tasks(id) ON DELETE CASCADE,
+    due_date           TEXT,     -- YYYY-MM-DD (specific tasks and goal steps)
+    deadline           TEXT,     -- YYYY-MM-DD (goals)
+    remind_days_before INTEGER,  -- NULL = no early reminder
+    notes              TEXT NOT NULL DEFAULT '',
+    created_at         TEXT NOT NULL,
+    completed_at       TEXT      -- NULL = not done
+  );
+  CREATE INDEX tasks_type_due ON tasks(type, due_date);
+  CREATE INDEX tasks_parent ON tasks(parent_goal_id);
+  `,
 ];
 
 function openDb(dbPath) {

@@ -7,8 +7,8 @@ A personal, single-user to-do list and calendar. It runs on your Windows PC and 
 | Stage | What | Status |
 |---|---|---|
 | 1 | Server, database, login (create account, stay logged in, logout) | ✅ Done |
-| 2 | Add-task input, Specific tasks, Today/Tomorrow, tick/edit/delete | ⏳ Next |
-| 3 | Routines (fixed + flexible) | |
+| 2 | Add-task input, Specific tasks, Today/Tomorrow, tick/edit/delete | ✅ Done |
+| 3 | Routines (fixed + flexible) | ⏳ Next |
 | 4 | Coming Up / This Week / This Month, early reminders | |
 | 5 | Goals | |
 | 6 | Evening/morning prompts, settings | |
@@ -50,18 +50,35 @@ Open <http://localhost:3000> in a browser on the PC. You'll see **Welcome**: cho
 
 ---
 
-## Testing Stage 1
+## Updating to a new stage
 
-Please check each of these:
+Your tasks are stored in `data\todo.db`, which is **not** in the download, so updating never touches your data.
 
-1. **Create account**: the first visit to <http://localhost:3000> shows the Welcome page; after creating the account you land on the home page saying "You're logged in".
-2. **Stay logged in**: close the browser completely and reopen <http://localhost:3000>. You should still be logged in (sessions last 90 days and renew whenever you use the site).
-3. **Logout**: tap **Log out**. You go to the login page. Try `http://localhost:3000/` again: it sends you back to login.
-4. **Wrong password**: type a wrong password: "Wrong username or password." After 5 wrong tries in a row you're locked out for 5 minutes.
-5. **Change password**: log in, tap **Settings**, change your password. Log out and back in with the new one.
-6. **Restart survives**: close the black window, double-click `start.bat` again. You should still be logged in and your account still exists.
+1. Close the black server window.
+2. Download the ZIP again from GitHub (**Code → Download ZIP**).
+3. Open the ZIP, go into the `personal-todo-calendar-main` folder inside it, select everything, and copy it into `C:\todo-calendar`. When Windows asks, choose **Replace the files in the destination**.
+4. Double-click `start.bat` again.
+5. On your phone or browser, refresh the page.
 
-Optional (from your phone on the same Wi-Fi, before Tailscale is set up): find your PC's name (Settings → System → About → *Device name*) and open `http://<device-name>:3000` on your phone. Full Tailscale instructions come in Stage 7.
+(If you used `git clone`, just run `git pull` in the folder instead of steps 2–3.)
+
+---
+
+## Testing Stage 2
+
+1. **Add**: tap "What needs doing?", and the Specific / Routine / Goal buttons and the date options appear. Type a task and tap **Add** (or press Enter/Go on the keyboard). It appears in Today and the box clears, ready for the next one.
+2. **Tomorrow / pick a date**: add one with **Tomorrow**, and one with **Pick date** (e.g. next week). You'll see a short "Added for…" message. Check the Tomorrow tab.
+3. **Default day follows the tab**: on the Tomorrow tab, new tasks default to Tomorrow.
+4. **Tick**: tap the circle. The task moves to a collapsed **Done** section at the bottom. Open Done and tap the tick again to untick it.
+5. **Edit**: tap a task's name. Change its name, date, early reminder or notes and Save. Moving its date to tomorrow moves it to the Tomorrow tab.
+6. **Delete**: tap a task → **Delete** → confirm.
+7. **Survives restart**: close and restart `start.bat`. Everything's still there.
+8. **Dark mode**: switch your phone to dark mode; the site follows it.
+
+Not yet working (by design, coming later):
+- Routine and Goal buttons (Stages 3 and 5). Coming Up / This Week / This Month / Goals tabs (Stages 4–5).
+- "Remind me early" is saved but has no effect until Coming Up exists (Stage 4).
+- A task you don't finish stays on its original date and won't show in Today the next day. The "Add these to today?" prompts that deal with this arrive in Stage 6. Until then, open the task and change its date.
 
 ---
 

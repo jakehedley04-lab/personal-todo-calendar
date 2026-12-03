@@ -2,6 +2,8 @@
 const path = require('node:path');
 const express = require('express');
 const { createAuth } = require('./auth');
+const { createTaskStore } = require('./tasks');
+const { tasksRouter } = require('./routes/tasks');
 
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
 
@@ -9,7 +11,9 @@ const PUBLIC_DIR = path.join(__dirname, '..', 'public');
 const PUBLIC_FILES = new Set(['/login.html', '/setup.html', '/style.css', '/auth-page.js', '/favicon.svg']);
 
 function createApp(db, opts = {}) {
-  const auth = opts.auth || createAuth(db);
+  const now = opts.now || (() => Date.now());
+  const auth = opts.auth || createAuth(db, { now });
+  const store = createTaskStore(db, { now });
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '100kb' }));
@@ -35,7 +39,8 @@ function createApp(db, opts = {}) {
   // State-changing API calls must be JSON. Browsers can't send JSON cross-site without
   // permission, so together with SameSite=Strict cookies this blocks forged requests.
   app.use('/api', (req, res, next) => {
-    if (req.method !== 'GET' && req.method !== 'HEAD' && !req.is('application/json')) {
+    const type = String(req.headers['content-type'] || '');
+    if (req.method !== 'GET' && req.method !== 'HEAD' && !type.startsWith('application/json')) {
       return res.status(415).json({ error: 'Expected JSON' });
     }
     next();
@@ -122,13 +127,16 @@ function createApp(db, opts = {}) {
     }
   });
 
+  app.use('/api', tasksRouter({ store, now }));
+
   app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
 
   app.use(express.static(PUBLIC_DIR, { index: 'index.html' }));
 
   app.use((err, req, res, next) => {
-    console.error(err);
+    if (!err.expose && err.type !== 'entity.parse.failed') console.error(err);
     if (res.headersSent) return next(err);
+    if (err.type === 'entity.parse.failed') return res.status(400).json({ error: 'Bad JSON' });
     res.status(err.status || 500).json({ error: err.expose ? err.message : 'Something went wrong' });
   });
 
