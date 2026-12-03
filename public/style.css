@@ -224,3 +224,44 @@ textarea { resize: vertical; }
   font-weight: 600; transition: opacity .2s, transform .2s; max-width: calc(100vw - 32px);
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* ---------- Stage 3: routines ---------- */
+[hidden] { display: none !important; }
+.seg-2 { grid-template-columns: repeat(2, 1fr); }
+#opt-routine .seg-2 { margin-bottom: 4px; }
+.panel { margin-top: 4px; }
+.hint { font-size: 0.85rem; color: var(--muted); margin: 6px 0 0; }
+.row-2 { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
+
+.toggle {
+  min-height: 44px; padding: 0; border-radius: 10px; font-weight: 600;
+  background: var(--bg); border: 1px solid var(--border); color: var(--text);
+}
+.toggle[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+.day-toggles { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.day-toggles .toggle { border-radius: 50%; aspect-ratio: 1; min-height: 40px; }
+.date-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+.date-grid .toggle { min-height: 42px; font-size: 0.9rem; }
+
+.more { margin-top: 14px; }
+.more summary {
+  cursor: pointer; color: var(--accent); font-weight: 600; min-height: 44px;
+  display: flex; align-items: center;
+}
+.link-btn {
+  background: none; border: 0; color: var(--accent); padding: 6px 0; min-height: 40px; font-weight: 600;
+}
+
+.badge {
+  display: inline-block; font-size: 0.75rem; font-weight: 700; line-height: 1;
+  padding: 4px 8px; border-radius: 999px; vertical-align: 2px; white-space: nowrap;
+}
+.badge.counter { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); }
+.badge.tag { background: color-mix(in srgb, #d98a00 22%, transparent); color: #b06f00; }
+@media (prefers-color-scheme: dark) { .badge.tag { color: #f0b44c; } }
+.item.is-done .badge { opacity: .7; }
+.item.is-done .item-title .badge { text-decoration: none; }
+.item-body.solo { padding-left: 16px; border-radius: 12px; }
+#routines-list { margin-top: 12px; }
+#routines-btn { margin: 4px 0 8px; }
+#edit-routine { margin-top: 14px; }

@@ -1,9 +1,10 @@
-// API routes for tasks and views. All of these require login (checked in app.js).
+// API routes for tasks, routines and views. All of these require login (checked in app.js).
 const express = require('express');
 const { todayISO, addDays } = require('../dates');
-const { dayView, taskItem } = require('../views');
+const { dayView, taskItem, routineList } = require('../views');
+const { describeRule } = require('../recurrence');
 
-function tasksRouter({ store, now }) {
+function tasksRouter({ store, settings, now }) {
   const r = express.Router();
   const today = () => todayISO(now());
 
@@ -16,6 +17,14 @@ function tasksRouter({ store, now }) {
     return Number.isInteger(id) && id > 0 ? id : null;
   };
 
+  const withRule = (task) => {
+    if (!task || task.type !== 'routine') return { task };
+    const rule = store.getRule(task.id);
+    return { task, rule, rule_text: describeRule(rule) };
+  };
+
+  r.get('/settings', (req, res) => res.json({ settings: settings.all() }));
+
   r.get('/views/:name', (req, res) => {
     const t = today();
     const base = { today: t, tomorrow: addDays(t, 1) };
@@ -26,32 +35,45 @@ function tasksRouter({ store, now }) {
     }
   });
 
+  r.get('/routines', (req, res) => res.json({ today: today(), routines: routineList(store) }));
+
   r.post('/tasks', (req, res) => {
     const b = req.body || {};
     const type = b.type || 'specific';
-    if (type !== 'specific') return res.status(400).json({ error: `Adding ${type} items isn't available yet.` });
-    const task = store.createSpecific({ ...b, due_date: resolveDate(b.due_date) });
-    res.status(201).json({ task, item: taskItem(task) });
+    if (type === 'specific') {
+      const task = store.createSpecific({ ...b, due_date: resolveDate(b.due_date) });
+      return res.status(201).json({ task, item: taskItem(task) });
+    }
+    if (type === 'routine') {
+      const rule = b.rule && typeof b.rule === 'object'
+        ? { ...b.rule, start_date: resolveDate(b.rule.start_date), end_date: resolveDate(b.rule.end_date) }
+        : b.rule;
+      const id = store.createRoutine({ ...b, rule }, today());
+      return res.status(201).json(withRule(store.get(id)));
+    }
+    res.status(400).json({ error: `Adding ${type} items isn't available yet.` });
   });
 
   r.get('/tasks/:id', (req, res) => {
     const task = idParam(req) && store.get(idParam(req));
     if (!task) return res.status(404).json({ error: 'Task not found' });
-    res.json({ task });
+    res.json(withRule(task));
   });
 
   r.patch('/tasks/:id', (req, res) => {
     const id = idParam(req);
     const b = { ...(req.body || {}) };
     if ('due_date' in b) b.due_date = resolveDate(b.due_date);
-    const task = id && store.update(id, b);
+    const task = id && store.update(id, b, today());
     if (!task) return res.status(404).json({ error: 'Task not found' });
-    res.json({ task });
+    res.json(withRule(task));
   });
 
+  // Body: { done: true|false, date: 'YYYY-MM-DD' (routines; defaults to today) }
   r.post('/tasks/:id/done', (req, res) => {
     const id = idParam(req);
-    const task = id && store.setDone(id, (req.body || {}).done !== false);
+    const b = req.body || {};
+    const task = id && store.setDone(id, b.done !== false, resolveDate(b.date || 'today'));
     if (!task) return res.status(404).json({ error: 'Task not found' });
     res.json({ task });
   });

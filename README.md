@@ -8,8 +8,8 @@ A personal, single-user to-do list and calendar. It runs on your Windows PC and 
 |---|---|---|
 | 1 | Server, database, login (create account, stay logged in, logout) | ✅ Done |
 | 2 | Add-task input, Specific tasks, Today/Tomorrow, tick/edit/delete | ✅ Done |
-| 3 | Routines (fixed + flexible) | ⏳ Next |
-| 4 | Coming Up / This Week / This Month, early reminders | |
+| 3 | Routines (fixed + flexible) | ✅ Done |
+| 4 | Coming Up / This Week / This Month, early reminders | ⏳ Next |
 | 5 | Goals | |
 | 6 | Evening/morning prompts, settings | |
 | 7 | Auto-start on boot, Tailscale guide, backups | |
@@ -64,21 +64,20 @@ Your tasks are stored in `data\todo.db`, which is **not** in the download, so up
 
 ---
 
-## Testing Stage 2
+## Testing Stage 3: routines
 
-1. **Add**: tap "What needs doing?", and the Specific / Routine / Goal buttons and the date options appear. Type a task and tap **Add** (or press Enter/Go on the keyboard). It appears in Today and the box clears, ready for the next one.
-2. **Tomorrow / pick a date**: add one with **Tomorrow**, and one with **Pick date** (e.g. next week). You'll see a short "Added for…" message. Check the Tomorrow tab.
-3. **Default day follows the tab**: on the Tomorrow tab, new tasks default to Tomorrow.
-4. **Tick**: tap the circle. The task moves to a collapsed **Done** section at the bottom. Open Done and tap the tick again to untick it.
-5. **Edit**: tap a task's name. Change its name, date, early reminder or notes and Save. Moving its date to tomorrow moves it to the Tomorrow tab.
-6. **Delete**: tap a task → **Delete** → confirm.
-7. **Survives restart**: close and restart `start.bat`. Everything's still there.
-8. **Dark mode**: switch your phone to dark mode; the site follows it.
+To add a routine: type its name, tap **Routine**, choose its pattern, tap **Add**.
 
-Not yet working (by design, coming later):
-- Routine and Goal buttons (Stages 3 and 5). Coming Up / This Week / This Month / Goals tabs (Stages 4–5).
-- "Remind me early" is saved but has no effect until Coming Up exists (Stage 4).
-- A task you don't finish stays on its original date and won't show in Today the next day. The "Add these to today?" prompts that deal with this arrive in Stage 6. Until then, open the task and change its date.
+1. **Every day**: e.g. "Walk". Shows in Today and Tomorrow, marked "↻ Every day".
+2. **Days of the week**: e.g. "Bins" on Tue + Sat. Only appears on those days.
+3. **Every few weeks**: e.g. "Clean car" every 2 weeks on Sunday. It counts from the week of the start date (under **Start and end dates**).
+4. **Dates in the month**: e.g. "Pay rent" on the 1st. Pick 31, and in shorter months it shows on the last day.
+5. **Once a year**: e.g. a birthday. Pick day + month. It gets a **Yearly** tag, and "Remind me early" defaults to 7 days (that takes effect in Coming Up, Stage 4). 29 Feb shows on 28 Feb in non-leap years.
+6. **Flexible**: e.g. "Gym", 4 times per week. Shows in Today every day with a "0/4 this week" counter. Tick it, and it moves to Done with "1/4". Once you hit 4 it disappears until Monday, when the counter resets.
+7. **Ticking a routine only completes that day.** Tomorrow it's back. Days you miss are not carried over and don't pile up.
+8. **Editing**: tap a routine's name to change its name, pattern or dates, or delete it. To find a routine that isn't showing today (e.g. a birthday months away): ⚙ Settings → **All routines**.
+
+Still to come: the Coming Up / This Week / This Month tabs (Stage 4), Goals (Stage 5), and the unfinished-task prompts (Stage 6).
 
 ---
 

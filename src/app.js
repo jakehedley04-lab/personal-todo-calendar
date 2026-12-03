@@ -3,6 +3,7 @@ const path = require('node:path');
 const express = require('express');
 const { createAuth } = require('./auth');
 const { createTaskStore } = require('./tasks');
+const { createSettings } = require('./settings');
 const { tasksRouter } = require('./routes/tasks');
 
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
@@ -13,7 +14,8 @@ const PUBLIC_FILES = new Set(['/login.html', '/setup.html', '/style.css', '/auth
 function createApp(db, opts = {}) {
   const now = opts.now || (() => Date.now());
   const auth = opts.auth || createAuth(db, { now });
-  const store = createTaskStore(db, { now });
+  const settings = createSettings(db);
+  const store = createTaskStore(db, { now, settings });
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '100kb' }));
@@ -127,7 +129,7 @@ function createApp(db, opts = {}) {
     }
   });
 
-  app.use('/api', tasksRouter({ store, now }));
+  app.use('/api', tasksRouter({ store, settings, now }));
 
   app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
 

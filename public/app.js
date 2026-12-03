@@ -55,7 +55,15 @@
     tomorrow: null,
     addType: 'specific',
     addWhen: 'today', // 'today' | 'tomorrow' | 'YYYY-MM-DD'
+    settings: { yearly_remind_default: 7 },
   };
+
+  const editorOpts = {
+    getToday: () => state.today,
+    getYearlyRemind: () => state.settings.yearly_remind_default,
+  };
+  const addRoutineEditor = createRoutineEditor($('opt-routine'), editorOpts);
+  const editRoutineEditor = createRoutineEditor($('edit-routine'), editorOpts);
 
   // ---------- tabs & views ----------
   const COMING_SOON = {
@@ -124,7 +132,17 @@
 
   function renderItem(item) {
     const meta = [];
-    if (item.remind_days_before) meta.push(`Remind ${item.remind_days_before}d early`);
+    const badges = [];
+    if (item.kind === 'routine') {
+      if (item.mode === 'flexible') {
+        badges.push(el('span', { class: 'badge counter', text: `${item.week_count}/${item.week_target} this week` }));
+      } else {
+        meta.push('↻ ' + item.rule_text);
+      }
+      if (item.yearly) badges.push(el('span', { class: 'badge tag', text: 'Yearly' }));
+    } else if (item.remind_days_before) {
+      meta.push(`Remind ${item.remind_days_before}d early`);
+    }
     if (item.notes) meta.push('Has notes');
     return el('li', { class: 'item' + (item.done ? ' is-done' : ''), 'data-key': item.key },
       el('button', {
@@ -136,7 +154,7 @@
         onclick: (e) => toggleDone(item, e.currentTarget),
       }, el('span', { class: 'tick', 'aria-hidden': 'true' })),
       el('button', { type: 'button', class: 'item-body', onclick: () => openEdit(item.id) },
-        el('span', { class: 'item-title', text: item.title }),
+        el('span', { class: 'item-title' }, item.title, badges.length ? ' ' : null, badges),
         meta.length ? el('span', { class: 'item-meta', text: meta.join(' · ') }) : null));
   }
 
@@ -146,7 +164,7 @@
     button.setAttribute('aria-checked', String(done));
     button.closest('.item').classList.toggle('is-done', done);
     try {
-      await send('POST', `/api/tasks/${item.id}/done`, { done });
+      await send('POST', `/api/tasks/${item.id}/done`, { done, date: item.date });
       setTimeout(load, done ? 350 : 0); // brief pause so you see the tick
     } catch (err) {
       toast(err.message);
@@ -177,7 +195,7 @@
       $('opt-specific').classList.toggle('hidden', state.addType !== 'specific');
       $('opt-routine').classList.toggle('hidden', state.addType !== 'routine');
       $('opt-goal').classList.toggle('hidden', state.addType !== 'goal');
-      $('add-btn').disabled = state.addType !== 'specific';
+      $('add-btn').disabled = state.addType === 'goal';
     });
   });
 
@@ -206,6 +224,7 @@
     e.preventDefault();
     const title = titleInput.value.trim();
     if (!title) { titleInput.focus(); return; }
+    if (state.addType === 'routine') return addRoutine(title);
     if (state.addType !== 'specific') return;
     const btn = $('add-btn');
     btn.disabled = true;
@@ -235,17 +254,47 @@
     }
   });
 
+  async function addRoutine(title) {
+    const btn = $('add-btn');
+    btn.disabled = true;
+    try {
+      const { rule, remind_days_before } = addRoutineEditor.get();
+      const res = await send('POST', '/api/tasks', { type: 'routine', title, rule, remind_days_before });
+      if (titleInput.value.trim() === title) titleInput.value = '';
+      addRoutineEditor.reset();
+      titleInput.focus();
+      toast(`Routine added: ${res.rule_text}`);
+      load();
+    } catch (err) {
+      toast(err.message);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
   // ---------- edit / delete ----------
   const editDialog = $('edit-dialog');
   let editingId = null;
+  let editingType = null;
+  let editReturnTo = null; // reopen the routines list after editing from it
 
   async function openEdit(id) {
     try {
-      const { task } = await api(`/api/tasks/${id}`);
+      const { task, rule } = await api(`/api/tasks/${id}`);
       editingId = id;
+      editingType = task.type;
+      const isRoutine = task.type === 'routine';
+      $('edit-heading').textContent = isRoutine ? 'Edit routine' : 'Edit task';
+      $('edit-specific').classList.toggle('hidden', isRoutine);
+      $('edit-routine').classList.toggle('hidden', !isRoutine);
+      $('edit-date').required = !isRoutine;
       $('edit-title').value = task.title;
-      $('edit-date').value = task.due_date || '';
-      $('edit-remind').value = task.remind_days_before ? String(task.remind_days_before) : '';
+      if (isRoutine) {
+        editRoutineEditor.set(rule, task.remind_days_before);
+      } else {
+        $('edit-date').value = task.due_date || '';
+        $('edit-remind').value = task.remind_days_before ? String(task.remind_days_before) : '';
+      }
       $('edit-notes').value = task.notes || '';
       $('edit-error').textContent = '';
       editDialog.showModal();
@@ -258,12 +307,14 @@
   $('edit-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     try {
-      await send('PATCH', `/api/tasks/${editingId}`, {
-        title: $('edit-title').value,
-        due_date: $('edit-date').value,
-        remind_days_before: $('edit-remind').value || null,
-        notes: $('edit-notes').value,
-      });
+      const body = { title: $('edit-title').value, notes: $('edit-notes').value };
+      if (editingType === 'routine') {
+        Object.assign(body, editRoutineEditor.get());
+      } else {
+        body.due_date = $('edit-date').value;
+        body.remind_days_before = $('edit-remind').value || null;
+      }
+      await send('PATCH', `/api/tasks/${editingId}`, body);
       editDialog.close();
       toast('Saved');
       load();
@@ -275,7 +326,11 @@
   $('edit-cancel').addEventListener('click', () => editDialog.close());
 
   $('edit-delete').addEventListener('click', async () => {
-    if (!confirm(`Delete "${$('edit-title').value}"?`)) return;
+    const name = $('edit-title').value;
+    const msg = editingType === 'routine'
+      ? `Delete the routine "${name}"? It will disappear from every day.`
+      : `Delete "${name}"?`;
+    if (!confirm(msg)) return;
     try {
       await send('DELETE', `/api/tasks/${editingId}`);
       editDialog.close();
@@ -285,6 +340,36 @@
       $('edit-error').textContent = err.message;
     }
   });
+
+  editDialog.addEventListener('close', () => {
+    if (editReturnTo === 'routines') { editReturnTo = null; openRoutines(); }
+  });
+
+  // ---------- all routines ----------
+  const routinesDialog = $('routines-dialog');
+  async function openRoutines() {
+    try {
+      const { routines, today } = await api('/api/routines');
+      const list = $('routines-list');
+      list.replaceChildren(...routines.map((r) => {
+        const ended = r.end_date && r.end_date < today;
+        return el('li', { class: 'item' }, el('button', {
+          type: 'button', class: 'item-body solo',
+          onclick: () => { routinesDialog.close(); editReturnTo = 'routines'; openEdit(r.id); },
+        },
+        el('span', { class: 'item-title', text: r.title }),
+        el('span', { class: 'item-meta', text: '↻ ' + r.rule_text + (ended ? ' · ended' : '') })));
+      }));
+      if (!routines.length) {
+        list.replaceChildren(el('li', { class: 'empty' }, 'No routines yet. Type a name in the box, then choose Routine.'));
+      }
+      if (!routinesDialog.open) routinesDialog.showModal();
+    } catch (err) {
+      toast(err.message);
+    }
+  }
+  $('routines-btn').addEventListener('click', () => { settingsDialog.close(); openRoutines(); });
+  $('routines-close').addEventListener('click', () => routinesDialog.close());
 
   // Tap outside a dialog to close it.
   document.querySelectorAll('dialog').forEach((d) => d.addEventListener('click', (e) => {
@@ -327,5 +412,9 @@
   });
 
   setWhen('today');
-  load();
+  api('/api/settings').then((r) => {
+    state.settings = r.settings;
+    addRoutineEditor.reset();
+  }).catch(() => {});
+  load().then(() => addRoutineEditor.reset()); // start date defaults to today
 })();

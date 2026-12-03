@@ -1,13 +1,11 @@
-// Reading and writing tasks in the database.
-const { isValidISO } = require('./dates');
+// Reading and writing tasks (and routine rules / completions) in the database.
+const { isValidISO, startOfWeek, addDays } = require('./dates');
+const { ValidationError } = require('./errors');
+const { normalizeRule, occursOn, isActive } = require('./recurrence');
 
 const REMIND_OPTIONS = [1, 3, 7, 14];
 const MAX_TITLE = 200;
 const MAX_NOTES = 2000;
-
-class ValidationError extends Error {
-  constructor(msg) { super(msg); this.status = 400; this.expose = true; }
-}
 
 function cleanTitle(title) {
   if (typeof title !== 'string' || !title.trim()) throw new ValidationError('Please enter a task name.');
@@ -52,12 +50,63 @@ function rowToTask(r) {
   };
 }
 
-function createTaskStore(db, { now = () => Date.now() } = {}) {
+function rowToRule(r) {
+  if (!r) return null;
+  return {
+    mode: r.mode,
+    frequency: r.frequency,
+    weekdays: JSON.parse(r.weekdays),
+    interval_weeks: r.interval_weeks,
+    month_dates: JSON.parse(r.month_dates),
+    year_month: r.year_month,
+    year_day: r.year_day,
+    times_per_week: r.times_per_week,
+    start_date: r.start_date,
+    end_date: r.end_date,
+  };
+}
+
+function createTaskStore(db, { now = () => Date.now(), settings } = {}) {
   const nowStamp = () => new Date(now()).toISOString();
+  const yearlyRemindDefault = () => (settings ? settings.get('yearly_remind_default') : 7);
+
+  function transaction(fn) {
+    db.exec('BEGIN');
+    try {
+      const out = fn();
+      db.exec('COMMIT');
+      return out;
+    } catch (err) {
+      db.exec('ROLLBACK');
+      throw err;
+    }
+  }
 
   function get(id) {
     return rowToTask(db.prepare('SELECT * FROM tasks WHERE id = ?').get(id));
   }
+
+  function getRule(taskId) {
+    return rowToRule(db.prepare('SELECT * FROM routine_rules WHERE task_id = ?').get(taskId));
+  }
+
+  function saveRule(taskId, rule) {
+    db.prepare(
+      `INSERT OR REPLACE INTO routine_rules
+        (task_id, mode, frequency, weekdays, interval_weeks, month_dates, year_month, year_day, times_per_week, start_date, end_date)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ).run(taskId, rule.mode, rule.frequency, JSON.stringify(rule.weekdays), rule.interval_weeks,
+      JSON.stringify(rule.month_dates), rule.year_month, rule.year_day, rule.times_per_week,
+      rule.start_date, rule.end_date);
+  }
+
+  // Early reminders only apply to yearly routines.
+  const routineRemind = (rule, value) => {
+    if (rule.mode !== 'fixed' || rule.frequency !== 'yearly') return null;
+    return value === undefined ? yearlyRemindDefault() : cleanRemind(value);
+  };
+
+  // ---------- specific tasks ----------
 
   function createSpecific({ title, due_date, remind_days_before, notes }) {
     const r = db.prepare(
@@ -67,28 +116,109 @@ function createTaskStore(db, { now = () => Date.now() } = {}) {
     return get(Number(r.lastInsertRowid));
   }
 
+  // ---------- routines ----------
+
+  function createRoutine({ title, rule, remind_days_before, notes }, today) {
+    const clean = normalizeRule(rule, today);
+    const t = cleanTitle(title);
+    const n = cleanNotes(notes);
+    const remind = routineRemind(clean, remind_days_before);
+    return transaction(() => {
+      const r = db.prepare(
+        `INSERT INTO tasks (type, title, remind_days_before, notes, created_at) VALUES ('routine', ?, ?, ?, ?)`
+      ).run(t, remind, n, nowStamp());
+      const id = Number(r.lastInsertRowid);
+      saveRule(id, clean);
+      return id;
+    });
+  }
+
+  /** Every routine with its rule. */
+  function allRoutines() {
+    return db.prepare(
+      `SELECT t.*, r.mode, r.frequency, r.weekdays, r.interval_weeks, r.month_dates, r.year_month,
+              r.year_day, r.times_per_week, r.start_date, r.end_date
+       FROM tasks t JOIN routine_rules r ON r.task_id = t.id
+       WHERE t.type = 'routine' ORDER BY t.created_at, t.id`
+    ).all().map((row) => ({ task: rowToTask(row), rule: rowToRule(row) }));
+  }
+
+  /** Set of "taskId|date" strings for routine completions between two dates (inclusive). */
+  function completionsBetween(from, to) {
+    const rows = db.prepare('SELECT task_id, date FROM routine_completions WHERE date >= ? AND date <= ?').all(from, to);
+    return new Set(rows.map((r) => `${r.task_id}|${r.date}`));
+  }
+
+  /** How many times a flexible routine was done in the Mon-Sun week containing `date`. */
+  function weekCount(taskId, date) {
+    const mon = startOfWeek(date);
+    return db.prepare(
+      'SELECT COUNT(*) AS n FROM routine_completions WHERE task_id = ? AND date >= ? AND date <= ?'
+    ).get(taskId, mon, addDays(mon, 6)).n;
+  }
+
+  function setRoutineDone(task, date, done) {
+    if (!isValidISO(date)) throw new ValidationError('Please choose a valid date.');
+    const rule = getRule(task.id);
+    const exists = !!db.prepare('SELECT 1 FROM routine_completions WHERE task_id = ? AND date = ?').get(task.id, date);
+    if (!done) {
+      db.prepare('DELETE FROM routine_completions WHERE task_id = ? AND date = ?').run(task.id, date);
+      return;
+    }
+    if (exists) return; // at most one completion per day
+    if (rule.mode === 'fixed') {
+      if (!occursOn(rule, date)) throw new ValidationError('This routine isn\'t scheduled on that day.');
+    } else {
+      if (!isActive(rule, date)) throw new ValidationError('This routine isn\'t active on that day.');
+      if (weekCount(task.id, date) >= rule.times_per_week) {
+        throw new ValidationError(`Already done ${rule.times_per_week}× this week.`);
+      }
+    }
+    db.prepare('INSERT INTO routine_completions (task_id, date, completed_at) VALUES (?, ?, ?)')
+      .run(task.id, date, nowStamp());
+  }
+
+  // ---------- shared ----------
+
   /** Update only the fields given. */
-  function update(id, fields) {
+  function update(id, fields, today) {
     const task = get(id);
     if (!task) return null;
     const sets = [];
     const vals = [];
+    let newRule = null;
     if ('title' in fields) { sets.push('title = ?'); vals.push(cleanTitle(fields.title)); }
     if ('notes' in fields) { sets.push('notes = ?'); vals.push(cleanNotes(fields.notes)); }
-    if ('remind_days_before' in fields) { sets.push('remind_days_before = ?'); vals.push(cleanRemind(fields.remind_days_before)); }
+    if (task.type === 'routine') {
+      if ('rule' in fields) newRule = normalizeRule(fields.rule, today);
+      const rule = newRule || getRule(id);
+      if ('remind_days_before' in fields || newRule) {
+        sets.push('remind_days_before = ?');
+        vals.push(routineRemind(rule, 'remind_days_before' in fields ? fields.remind_days_before : task.remind_days_before));
+      }
+    } else if ('remind_days_before' in fields) {
+      sets.push('remind_days_before = ?'); vals.push(cleanRemind(fields.remind_days_before));
+    }
     if ('due_date' in fields) {
       if (task.type !== 'specific' && task.type !== 'step') throw new ValidationError('This item has no due date.');
       sets.push('due_date = ?'); vals.push(cleanDate(fields.due_date, 'due date'));
     }
-    if (sets.length) db.prepare(`UPDATE tasks SET ${sets.join(', ')} WHERE id = ?`).run(...vals, id);
+    transaction(() => {
+      if (sets.length) db.prepare(`UPDATE tasks SET ${sets.join(', ')} WHERE id = ?`).run(...vals, id);
+      if (newRule) saveRule(id, newRule);
+    });
     return get(id);
   }
 
-  function setDone(id, done) {
+  /** Tick or untick. Routines need the date of the occurrence. */
+  function setDone(id, done, date) {
     const task = get(id);
     if (!task) return null;
-    if (task.type === 'routine') throw new ValidationError('Routines are completed per date.');
-    db.prepare('UPDATE tasks SET completed_at = ? WHERE id = ?').run(done ? nowStamp() : null, id);
+    if (task.type === 'routine') {
+      setRoutineDone(task, date, done);
+    } else {
+      db.prepare('UPDATE tasks SET completed_at = ? WHERE id = ?').run(done ? nowStamp() : null, id);
+    }
     return get(id);
   }
 
@@ -103,7 +233,10 @@ function createTaskStore(db, { now = () => Date.now() } = {}) {
     ).all(date).map(rowToTask);
   }
 
-  return { get, createSpecific, update, setDone, remove, specificsDueOn };
+  return {
+    get, getRule, createSpecific, createRoutine, allRoutines, completionsBetween, weekCount,
+    update, setDone, remove, specificsDueOn,
+  };
 }
 
 module.exports = { createTaskStore, ValidationError, REMIND_OPTIONS };

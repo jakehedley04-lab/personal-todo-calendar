@@ -43,6 +43,29 @@ const MIGRATIONS = [
   CREATE INDEX tasks_type_due ON tasks(type, due_date);
   CREATE INDEX tasks_parent ON tasks(parent_goal_id);
   `,
+  // 3: Stage 3 - routines. Repeats are stored as rules; ticks are stored per date.
+  `
+  CREATE TABLE routine_rules (
+    task_id        INTEGER PRIMARY KEY REFERENCES tasks(id) ON DELETE CASCADE,
+    mode           TEXT NOT NULL CHECK (mode IN ('fixed', 'flexible')),
+    frequency      TEXT CHECK (frequency IN ('daily', 'weekdays', 'every_n_weeks', 'monthly_dates', 'yearly')),
+    weekdays       TEXT NOT NULL DEFAULT '[]',  -- JSON list, 0 = Monday ... 6 = Sunday
+    interval_weeks INTEGER,
+    month_dates    TEXT NOT NULL DEFAULT '[]',  -- JSON list of 1-31
+    year_month     INTEGER,
+    year_day       INTEGER,
+    times_per_week INTEGER,
+    start_date     TEXT NOT NULL,
+    end_date       TEXT
+  );
+  CREATE TABLE routine_completions (
+    task_id      INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+    date         TEXT NOT NULL,
+    completed_at TEXT NOT NULL,
+    PRIMARY KEY (task_id, date)
+  );
+  CREATE INDEX routine_completions_date ON routine_completions(date);
+  `,
 ];
 
 function openDb(dbPath) {
