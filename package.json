@@ -1,0 +1,19 @@
+{
+  "name": "personal-todo-calendar",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Personal single-user to-do list and calendar",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning src/server.js",
+    "set-password": "node --disable-warning=ExperimentalWarning scripts/set-password.js",
+    "test": "node --disable-warning=ExperimentalWarning --test"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "express": "^5.1.0"
+  }
+}

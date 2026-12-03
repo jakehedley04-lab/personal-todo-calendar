@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Log in · To-Do</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body class="auth-page">
+  <main class="wrap">
+    <form class="card" id="auth-form" data-endpoint="/api/login" autocomplete="on">
+      <h1>Log in</h1>
+      <p class="muted">Your to-do calendar</p>
+      <label for="username">Username</label>
+      <input id="username" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+      <button class="primary block" type="submit">Log in</button>
+      <div class="error" id="error" role="alert"></div>
+    </form>
+  </main>
+  <script src="/auth-page.js"></script>
+</body>
+</html>
