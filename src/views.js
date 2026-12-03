@@ -81,3 +81,98 @@ function routineList(store) {
 }
 
 module.exports = { dayView, taskItem, routineItem, routineItemsOn, routineList };
+
+// ---------------------------------------------------------------------------
+// Stage 4: date-range views (Coming Up, This Week, This Month)
+// ---------------------------------------------------------------------------
+const { addDays, daysBetween, startOfWeek, daysInMonth } = require('./dates');
+const { occurrencesBetween, isDaily } = require('./recurrence');
+
+const KIND_ORDER = { task: 0, routine: 1 };
+
+function sortItems(items) {
+  return items.sort((a, b) =>
+    (a.date < b.date ? -1 : a.date > b.date ? 1 : 0) ||
+    (KIND_ORDER[a.kind] - KIND_ORDER[b.kind]) ||
+    (a.id - b.id));
+}
+
+/** Specific tasks and fixed-routine occurrences between two dates (inclusive), sorted by date.
+ *  Daily routines are left out by default (they'd swamp the week/month views). */
+function itemsBetween(store, from, to, { excludeDaily = true } = {}) {
+  const items = store.specificsBetween(from, to).map(taskItem);
+  const done = store.completionsBetween(from, to);
+  for (const r of store.allRoutines()) {
+    if (r.rule.mode !== 'fixed') continue;
+    if (excludeDaily && isDaily(r.rule)) continue;
+    for (const d of occurrencesBetween(r.rule, from, to)) {
+      items.push(routineItem(r, d, done.has(`${r.task.id}|${d}`)));
+    }
+  }
+  return sortItems(items);
+}
+
+const shortDate = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+
+/** "Today", "Tomorrow", "In 3 days", or "Sat 13 Dec" for a week or more away. */
+function countdownLabel(today, date) {
+  const n = daysBetween(today, date);
+  if (n === 0) return 'Today';
+  if (n === 1) return 'Tomorrow';
+  if (n >= 2 && n <= 6) return `In ${n} days`;
+  return shortDate.format(new Date(date + 'T00:00:00Z'));
+}
+
+const MAX_REMIND_DAYS = 14;
+
+/** Coming Up: tomorrow to 7 days from today, plus anything further away whose
+ *  "remind me early" window has started. Not done, no daily/flexible routines. */
+function comingUpView(store, today) {
+  const near = itemsBetween(store, addDays(today, 1), addDays(today, 7)).filter((i) => !i.done);
+  const far = itemsBetween(store, addDays(today, 8), addDays(today, MAX_REMIND_DAYS))
+    .filter((i) => !i.done && i.remind_days_before && daysBetween(today, i.date) <= i.remind_days_before)
+    .map((i) => ({ ...i, early: true }));
+  const items = sortItems([...near, ...far]).map((i) => ({
+    ...i,
+    days_away: daysBetween(today, i.date),
+    label: countdownLabel(today, i.date),
+  }));
+  return { items };
+}
+
+/** This Week: today to Sunday, grouped by day. Flexible routines appear once as a summary. */
+function weekView(store, today) {
+  const end = addDays(startOfWeek(today), 6);
+  const items = itemsBetween(store, today, end);
+  const days = [];
+  for (let d = today; d <= end; d = addDays(d, 1)) {
+    days.push({ date: d, label: countdownLabel(today, d), items: items.filter((i) => i.date === d) });
+  }
+  const doneToday = store.completionsBetween(today, today);
+  const flexible = store.allRoutines()
+    .filter((r) => r.rule.mode === 'flexible' && isActive(r.rule, today))
+    .map((r) => routineItem(r, today, doneToday.has(`${r.task.id}|${today}`), {
+      week_count: store.weekCount(r.task.id, today),
+      week_target: r.rule.times_per_week,
+    }));
+  return { start: today, end, days, flexible };
+}
+
+/** This Month: every date in a calendar month with its items. month = 'YYYY-MM'. */
+function monthView(store, month) {
+  const [y, m] = month.split('-').map(Number);
+  const first = `${month}-01`;
+  const last = `${month}-${String(daysInMonth(y, m)).padStart(2, '0')}`;
+  const items = itemsBetween(store, first, last);
+  const days = [];
+  for (let d = first; d <= last; d = addDays(d, 1)) {
+    days.push({ date: d, items: items.filter((i) => i.date === d) });
+  }
+  return { month, first, last, days };
+}
+
+module.exports.itemsBetween = itemsBetween;
+module.exports.countdownLabel = countdownLabel;
+module.exports.comingUpView = comingUpView;
+module.exports.weekView = weekView;
+module.exports.monthView = monthView;

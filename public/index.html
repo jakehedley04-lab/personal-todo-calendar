@@ -39,10 +39,9 @@
           <div class="chips" role="radiogroup" aria-label="Due">
             <button type="button" class="chip" role="radio" data-when="today" aria-checked="true">Today</button>
             <button type="button" class="chip" role="radio" data-when="tomorrow" aria-checked="false">Tomorrow</button>
-            <label class="chip date-chip" id="pick-chip">
+            <button type="button" class="chip" id="pick-chip" role="radio" aria-checked="false">
               <span id="pick-label">Pick date</span>
-              <input type="date" id="add-date" aria-label="Pick a date">
-            </label>
+            </button>
           </div>
           <label for="add-remind" class="small-label">Remind me early</label>
           <select id="add-remind">
@@ -84,7 +83,7 @@
       <input id="edit-title" type="text" maxlength="200" required>
       <div id="edit-specific">
         <label for="edit-date">Due date</label>
-        <input id="edit-date" type="date">
+        <div id="edit-date-field"></div>
         <label for="edit-remind">Remind me early</label>
         <select id="edit-remind">
           <option value="">No early reminder</option>
@@ -138,6 +137,7 @@
   </dialog>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="/wheel.js"></script>
   <script src="/routine-editor.js"></script>
   <script src="/app.js"></script>
 </body>

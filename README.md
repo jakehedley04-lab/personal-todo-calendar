@@ -9,8 +9,8 @@ A personal, single-user to-do list and calendar. It runs on your Windows PC and 
 | 1 | Server, database, login (create account, stay logged in, logout) | ✅ Done |
 | 2 | Add-task input, Specific tasks, Today/Tomorrow, tick/edit/delete | ✅ Done |
 | 3 | Routines (fixed + flexible) | ✅ Done |
-| 4 | Coming Up / This Week / This Month, early reminders | ⏳ Next |
-| 5 | Goals | |
+| 4 | Coming Up / This Week / This Month, early reminders | ✅ Done |
+| 5 | Goals | ⏳ Next |
 | 6 | Evening/morning prompts, settings | |
 | 7 | Auto-start on boot, Tailscale guide, backups | |
 
@@ -64,20 +64,13 @@ Your tasks are stored in `data\todo.db`, which is **not** in the download, so up
 
 ---
 
-## Testing Stage 3: routines
+## Testing Stage 4: views, early reminders, wheel date picker
 
-To add a routine: type its name, tap **Routine**, choose its pattern, tap **Add**.
-
-1. **Every day**: e.g. "Walk". Shows in Today and Tomorrow, marked "↻ Every day".
-2. **Days of the week**: e.g. "Bins" on Tue + Sat. Only appears on those days.
-3. **Every few weeks**: e.g. "Clean car" every 2 weeks on Sunday. It counts from the week of the start date (under **Start and end dates**).
-4. **Dates in the month**: e.g. "Pay rent" on the 1st. Pick 31, and in shorter months it shows on the last day.
-5. **Once a year**: e.g. a birthday. Pick day + month. It gets a **Yearly** tag, and "Remind me early" defaults to 7 days (that takes effect in Coming Up, Stage 4). 29 Feb shows on 28 Feb in non-leap years.
-6. **Flexible**: e.g. "Gym", 4 times per week. Shows in Today every day with a "0/4 this week" counter. Tick it, and it moves to Done with "1/4". Once you hit 4 it disappears until Monday, when the counter resets.
-7. **Ticking a routine only completes that day.** Tomorrow it's back. Days you miss are not carried over and don't pile up.
-8. **Editing**: tap a routine's name to change its name, pattern or dates, or delete it. To find a routine that isn't showing today (e.g. a birthday months away): ⚙ Settings → **All routines**.
-
-Still to come: the Coming Up / This Week / This Month tabs (Stage 4), Goals (Stage 5), and the unfinished-task prompts (Stage 6).
+1. **Wheel date picker**: tap **Pick date** when adding a task. An iPhone-style sheet slides up with day / month / year wheels. Spin them and tap **Done**. **Today** jumps back to today. Pick 31 and then February: it snaps to the last real day. Editing a task's due date, routine start/end dates, and yearly dates (day + month only) all use the same wheels.
+2. **Coming Up**: everything from tomorrow to 7 days ahead, soonest first, with "Tomorrow" / "In 3 days" / "Mon 14 Dec" on the right. Daily and flexible routines are left out. Tap a row to edit it (no ticking here).
+3. **Early reminders**: add a task 10 days away with "Remind me early: 14 days". It appears at the bottom of Coming Up with a blue **Reminder** tag. A birthday shows up 7 days early by default (or whatever you chose). Early reminders never appear in Today.
+4. **This Week**: today to Sunday, grouped by day. Flexible routines (e.g. Gym 1/4) appear once at the top. "Every day" routines are left out. You can tick things here.
+5. **This Month**: a calendar grid like the iPhone's. Today is in a red circle, and dots show what's on each day (blue = task, green = routine, orange = yearly). Tap a day to see its items below. Use ‹ › to change month.
 
 ---
 

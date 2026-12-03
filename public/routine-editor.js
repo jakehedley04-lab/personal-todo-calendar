@@ -4,9 +4,6 @@
   'use strict';
 
   const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-  const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August',
-    'September', 'October', 'November', 'December'];
-  const DAYS_IN_MONTH = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]; // Feb allows 29
   const FREQS = [
     ['daily', 'Every day'],
     ['weekdays', 'Days of the week'],
@@ -59,17 +56,19 @@
         type: 'button', class: 'toggle', 'aria-pressed': 'false', 'data-date': i + 1,
       }, String(i + 1))));
 
-    const yearDay = el('select', { id: id('yday'), 'aria-label': 'Day' });
-    const yearMonth = el('select', { id: id('ymonth'), 'aria-label': 'Month' },
-      options(MONTHS.map((m, i) => [i + 1, m]), 1));
+    // Day + month wheels for yearly dates (no year, so birthdays repeat).
+    const yearDate = Wheel.createDateField({
+      id: id('ydate'), mode: 'daymonth', title: 'Every year on', onChange: updateLeapHint,
+    });
     const remindSelect = el('select', { id: id('remind') }, options(REMIND, '7'));
 
     const timesSelect = el('select', { id: id('times') },
       options(Array.from({ length: 7 }, (_, i) => [i + 1, i === 0 ? '1 time a week' : `${i + 1} times a week`]), 3));
 
-    const startInput = el('input', { type: 'date', id: id('start') });
-    const endInput = el('input', { type: 'date', id: id('end') });
-    const endClear = el('button', { type: 'button', class: 'link-btn' }, 'No end date');
+    const startInput = Wheel.createDateField({ id: id('start'), title: 'Starts', getToday, placeholder: 'Today' });
+    const endInput = Wheel.createDateField({
+      id: id('end'), title: 'Ends', getToday, placeholder: 'No end date', clearLabel: 'No end date',
+    });
 
     const panels = {
       days: el('div', { class: 'panel' }, el('label', { class: 'small-label', text: 'On these days' }), dayToggles),
@@ -79,8 +78,7 @@
         el('label', { class: 'small-label', text: 'On these dates' }), dateToggles,
         el('p', { class: 'hint', text: 'If a month is shorter (e.g. no 31st), the last day of the month is used.' })),
       yearly: el('div', { class: 'panel' },
-        el('label', { class: 'small-label', text: 'Date' }),
-        el('div', { class: 'row-2' }, yearDay, yearMonth),
+        el('label', { class: 'small-label', for: id('ydate'), text: 'Date' }), yearDate.element,
         el('p', { class: 'hint', id: id('leap'), text: '' }),
         el('label', { class: 'small-label', for: id('remind'), text: 'Remind me early' }), remindSelect,
         el('p', { class: 'hint', text: 'Shows in Coming Up this many days before.' })),
@@ -94,24 +92,16 @@
     const intervalHint = el('p', { class: 'hint', text: 'Counts from the week of the start date.' });
     const datesBox = el('details', { class: 'more' },
       el('summary', { text: 'Start and end dates' }),
-      el('label', { class: 'small-label', for: id('start'), text: 'Starts' }), startInput, intervalHint,
-      el('label', { class: 'small-label', for: id('end'), text: 'Ends (optional)' }), endInput, endClear);
+      el('label', { class: 'small-label', for: id('start'), text: 'Starts' }), startInput.element, intervalHint,
+      el('label', { class: 'small-label', for: id('end'), text: 'Ends (optional)' }), endInput.element);
 
     container.replaceChildren(modeSeg, fixedBox, panels.flexible, datesBox);
 
     // ----- behaviour -----
-    function fillDays() {
-      const max = DAYS_IN_MONTH[Number(yearMonth.value) - 1];
-      const keep = Math.min(Number(yearDay.value) || 1, max);
-      yearDay.replaceChildren(...options(Array.from({ length: max }, (_, i) => [i + 1, String(i + 1)]), keep));
-      updateLeapHint();
-    }
     function updateLeapHint() {
-      const leap = yearMonth.value === '2' && yearDay.value === '29';
+      const leap = yearDate.value === '02-29';
       container.querySelector('#' + id('leap')).textContent = leap ? 'In non-leap years this shows on 28 February.' : '';
     }
-    yearMonth.addEventListener('change', fillDays);
-    yearDay.addEventListener('change', updateLeapHint);
 
     modeSeg.addEventListener('click', (e) => {
       const b = e.target.closest('[data-mode]');
@@ -124,7 +114,6 @@
     const toggle = (b) => b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true'));
     dayToggles.addEventListener('click', (e) => { const b = e.target.closest('[data-day]'); if (b) toggle(b); });
     dateToggles.addEventListener('click', (e) => { const b = e.target.closest('[data-date]'); if (b) toggle(b); });
-    endClear.addEventListener('click', () => { endInput.value = ''; });
 
     function sync() {
       modeSeg.querySelectorAll('[data-mode]').forEach((b) =>
@@ -155,9 +144,8 @@
       press(dateToggles, 'data-date', []);
       intervalSelect.value = '2';
       timesSelect.value = '3';
-      yearMonth.value = '1';
-      yearDay.value = '1';
-      fillDays();
+      yearDate.value = (getToday() || '2026-01-01').slice(5);
+      updateLeapHint();
       remindSelect.value = String(getYearlyRemind() || '');
       startInput.value = getToday() || '';
       endInput.value = '';
@@ -173,8 +161,10 @@
       press(dateToggles, 'data-date', rule.month_dates || []);
       if (rule.interval_weeks) intervalSelect.value = String(rule.interval_weeks);
       if (rule.times_per_week) timesSelect.value = String(rule.times_per_week);
-      if (rule.year_month) { yearMonth.value = String(rule.year_month); fillDays(); }
-      if (rule.year_day) { yearDay.value = String(rule.year_day); updateLeapHint(); }
+      if (rule.year_month && rule.year_day) {
+        yearDate.value = `${String(rule.year_month).padStart(2, '0')}-${String(rule.year_day).padStart(2, '0')}`;
+        updateLeapHint();
+      }
       remindSelect.value = remind ? String(remind) : '';
       startInput.value = rule.start_date || '';
       endInput.value = rule.end_date || '';
@@ -193,8 +183,9 @@
         if (s.frequency === 'every_n_weeks') rule.interval_weeks = Number(intervalSelect.value);
         if (s.frequency === 'monthly_dates') rule.month_dates = pressed(dateToggles, 'data-date');
         if (s.frequency === 'yearly') {
-          rule.year_month = Number(yearMonth.value);
-          rule.year_day = Number(yearDay.value);
+          const [ym, yd] = yearDate.value.split('-').map(Number);
+          rule.year_month = ym;
+          rule.year_day = yd;
         }
       }
       const yearly = s.mode === 'fixed' && s.frequency === 'yearly';

@@ -1,7 +1,7 @@
 // API routes for tasks, routines and views. All of these require login (checked in app.js).
 const express = require('express');
 const { todayISO, addDays } = require('../dates');
-const { dayView, taskItem, routineList } = require('../views');
+const { dayView, taskItem, routineList, comingUpView, weekView, monthView } = require('../views');
 const { describeRule } = require('../recurrence');
 
 function tasksRouter({ store, settings, now }) {
@@ -31,6 +31,14 @@ function tasksRouter({ store, settings, now }) {
     switch (req.params.name) {
       case 'today': return res.json({ ...base, ...dayView(store, t) });
       case 'tomorrow': return res.json({ ...base, ...dayView(store, addDays(t, 1)) });
+      case 'coming': return res.json({ ...base, ...comingUpView(store, t) });
+      case 'week': return res.json({ ...base, ...weekView(store, t) });
+      case 'month': {
+        // ?month=YYYY-MM to look at another month; defaults to the current one.
+        const m = typeof req.query.month === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(req.query.month)
+          ? req.query.month : t.slice(0, 7);
+        return res.json({ ...base, ...monthView(store, m) });
+      }
       default: return res.status(404).json({ error: 'Unknown view' });
     }
   });

@@ -56,6 +56,8 @@
     addType: 'specific',
     addWhen: 'today', // 'today' | 'tomorrow' | 'YYYY-MM-DD'
     settings: { yearly_remind_default: 7 },
+    month: null,        // 'YYYY-MM' shown in This Month (null = current month)
+    selectedDate: null, // day tapped in the month grid
   };
 
   const editorOpts = {
@@ -67,15 +69,13 @@
 
   // ---------- tabs & views ----------
   const COMING_SOON = {
-    coming: ['Coming Up', 'Stage 4'],
-    week: ['This Week', 'Stage 4'],
-    month: ['This Month', 'Stage 4'],
     goals: ['Goals', 'Stage 5'],
   };
 
   document.querySelectorAll('.tabs [role=tab]').forEach((tab) => {
     tab.addEventListener('click', () => {
       state.view = tab.dataset.view;
+      if (state.view === 'month') { state.month = null; state.selectedDate = null; }
       document.querySelectorAll('.tabs [role=tab]').forEach((t) =>
         t.setAttribute('aria-selected', String(t === tab)));
       tab.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
@@ -89,8 +89,8 @@
   const TITLES = {
     today: 'Today', tomorrow: 'Tomorrow', coming: 'Coming Up', week: 'This Week', month: 'This Month', goals: 'Goals',
   };
-  function setHeader(eyebrow) {
-    $('page-title').textContent = TITLES[state.view];
+  function setHeader(eyebrow, title) {
+    $('page-title').textContent = title || TITLES[state.view];
     $('eyebrow').textContent = eyebrow || '\u00a0';
   }
 
@@ -107,11 +107,15 @@
       return;
     }
     try {
-      const data = await api(`/api/views/${view}`);
+      const query = view === 'month' && state.month ? `?month=${state.month}` : '';
+      const data = await api(`/api/views/${view}${query}`);
       if (seq !== loadSeq) return; // a newer load started
       state.today = data.today;
       state.tomorrow = data.tomorrow;
-      renderDay(data);
+      if (view === 'coming') renderComing(data);
+      else if (view === 'week') renderWeek(data);
+      else if (view === 'month') renderMonth(data);
+      else renderDay(data);
     } catch (err) {
       if (seq === loadSeq) box.replaceChildren(el('p', { class: 'error', text: err.message }));
     }
@@ -168,6 +172,106 @@
         meta.length ? el('span', { class: 'item-meta', text: meta.join(' · ') }) : null));
   }
 
+  const shortDate = (iso) => formatDate(iso, { weekday: 'short', day: 'numeric', month: 'short' });
+  const groupHead = (text, extra) => el('h3', { class: 'group-head' }, text, extra || null);
+
+  // ----- Coming Up: one read-only list, soonest first, with countdowns -----
+  function renderComing(data) {
+    setHeader(`Next 7 days · from ${shortDate(data.tomorrow)}`);
+    if (!data.items.length) {
+      $('view').replaceChildren(el('div', { class: 'empty' }, el('p', { text: 'Nothing coming up in the next week.' })));
+      return;
+    }
+    $('view').replaceChildren(el('ul', { class: 'list' }, data.items.map((item) => {
+      const badges = [];
+      if (item.yearly) badges.push(el('span', { class: 'badge tag', text: 'Yearly' }));
+      if (item.early) badges.push(el('span', { class: 'badge early', text: 'Reminder' }));
+      const meta = [shortDate(item.date)];
+      if (item.kind === 'routine') meta.push('↻ ' + item.rule_text);
+      return el('li', { class: 'item' }, el('button', {
+        type: 'button', class: 'item-body solo with-side', onclick: () => openEdit(item.id),
+      },
+      el('span', { class: 'row-main' },
+        el('span', { class: 'item-title' }, item.title, badges.length ? ' ' : null, badges),
+        el('span', { class: 'item-meta', text: meta.join(' · ') })),
+      el('span', { class: 'countdown' + (item.days_away <= 1 ? ' soon' : ''), text: item.label })));
+    })));
+  }
+
+  // ----- This Week: flexible routines once at the top, then each day to Sunday -----
+  function renderWeek(data) {
+    setHeader(`${shortDate(data.start)} – ${shortDate(data.end)}`);
+    const parts = [];
+    if (data.flexible.length) {
+      parts.push(groupHead('Flexible this week'), el('ul', { class: 'list' }, data.flexible.map(renderItem)));
+    }
+    for (const day of data.days) {
+      const label = day.label === 'Today' || day.label === 'Tomorrow'
+        ? `${day.label} · ${shortDate(day.date)}` : formatDate(day.date, { weekday: 'long', day: 'numeric', month: 'short' });
+      parts.push(groupHead(label));
+      parts.push(day.items.length
+        ? el('ul', { class: 'list' }, day.items.map(renderItem))
+        : el('p', { class: 'nothing', text: 'Nothing planned' }));
+    }
+    $('view').replaceChildren(...parts);
+  }
+
+  // ----- This Month: calendar grid (Mon-Sun) with dots, then the tapped day's items -----
+  const DOW = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+  const dotClass = (i) => 'dot ' + (i.kind === 'task' ? 'blue' : i.yearly ? 'orange' : 'green') + (i.done ? ' done' : '');
+  function shiftMonth(month, n) {
+    let [y, m] = month.split('-').map(Number);
+    m += n;
+    while (m < 1) { m += 12; y -= 1; }
+    while (m > 12) { m -= 12; y += 1; }
+    return `${y}-${String(m).padStart(2, '0')}`;
+  }
+
+  function renderMonth(data) {
+    const monthName = formatDate(data.first, { month: 'long' });
+    setHeader(data.first.slice(0, 4), monthName);
+    const isCurrent = data.today.slice(0, 7) === data.month;
+    if (!state.selectedDate || state.selectedDate.slice(0, 7) !== data.month) {
+      state.selectedDate = isCurrent ? data.today : data.first;
+    }
+    const lead = (new Date(data.first + 'T00:00:00Z').getUTCDay() + 6) % 7; // blanks before the 1st
+    const cells = [];
+    for (let i = 0; i < lead; i++) cells.push(el('span', { class: 'cal-blank' }));
+    data.days.forEach((day, i) => {
+      const dow = (lead + i) % 7;
+      const cls = ['cal-day'];
+      if (day.date === data.today) cls.push('today');
+      if (day.date === state.selectedDate) cls.push('selected');
+      if (dow >= 5) cls.push('weekend');
+      if (day.date < data.today) cls.push('past');
+      cells.push(el('button', {
+        type: 'button', class: cls.join(' '), 'aria-pressed': String(day.date === state.selectedDate),
+        'aria-label': formatDate(day.date) + (day.items.length ? `, ${day.items.length} item${day.items.length > 1 ? 's' : ''}` : ''),
+        onclick: () => { state.selectedDate = day.date; renderMonth(data); },
+      },
+      el('span', { class: 'num', text: String(i + 1) }),
+      el('span', { class: 'dots', 'aria-hidden': 'true' }, day.items.slice(0, 3).map((it) => el('span', { class: dotClass(it) })))));
+    });
+
+    const nav = el('div', { class: 'cal-nav' },
+      el('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Previous month',
+        onclick: () => { state.month = shiftMonth(data.month, -1); load(); } }, '‹'),
+      isCurrent ? null : el('button', { type: 'button', class: 'link-btn',
+        onclick: () => { state.month = null; state.selectedDate = null; load(); } }, 'Today'),
+      el('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Next month',
+        onclick: () => { state.month = shiftMonth(data.month, 1); load(); } }, '›'));
+
+    const grid = el('div', { class: 'cal' },
+      DOW.map((d, i) => el('span', { class: 'cal-dow' + (i >= 5 ? ' weekend' : ''), text: d })),
+      cells);
+
+    const sel = data.days.find((d) => d.date === state.selectedDate);
+    const label = sel.date === data.today ? `Today · ${shortDate(sel.date)}` : formatDate(sel.date);
+    $('view').replaceChildren(nav, grid, groupHead(label),
+      sel.items.length ? el('ul', { class: 'list' }, sel.items.map(renderItem))
+        : el('p', { class: 'nothing', text: 'Nothing planned' }));
+  }
+
   async function toggleDone(item, button) {
     const done = !item.done;
     // Show the change straight away, then save.
@@ -214,19 +318,17 @@
     const isDate = when !== 'today' && when !== 'tomorrow';
     document.querySelectorAll('.chips [data-when]').forEach((c) =>
       c.setAttribute('aria-checked', String(c.dataset.when === when)));
-    $('pick-chip').classList.toggle('on', isDate);
+    $('pick-chip').setAttribute('aria-checked', String(isDate));
     $('pick-label').textContent = isDate ? formatDate(when, { weekday: 'short', day: 'numeric', month: 'short' }) : 'Pick date';
-    if (!isDate) $('add-date').value = '';
   }
   document.querySelectorAll('.chips [data-when]').forEach((c) =>
     c.addEventListener('click', () => setWhen(c.dataset.when)));
-  // Desktop browsers only open the calendar from a tiny icon; open it on any tap.
-  $('add-date').addEventListener('click', (e) => {
-    try { e.target.showPicker(); } catch { /* older browsers open it themselves */ }
-  });
-  $('add-date').addEventListener('change', (e) => {
-    const v = e.target.value;
-    if (!v) return setWhen('today');
+  // "Pick date" opens the iPhone-style wheel picker.
+  $('pick-chip').addEventListener('click', async () => {
+    const current = state.addWhen === 'today' ? state.today
+      : state.addWhen === 'tomorrow' ? state.tomorrow : state.addWhen;
+    const v = await Wheel.pickDate({ value: current, today: state.today, title: 'Due date' });
+    if (!v) return;
     setWhen(v === state.today ? 'today' : v === state.tomorrow ? 'tomorrow' : v);
   });
 
@@ -284,6 +386,8 @@
 
   // ---------- edit / delete ----------
   const editDialog = $('edit-dialog');
+  const editDate = Wheel.createDateField({ id: 'edit-date', title: 'Due date', getToday: () => state.today });
+  $('edit-date-field').append(editDate.element);
   let editingId = null;
   let editingType = null;
   let editReturnTo = null; // reopen the routines list after editing from it
@@ -297,12 +401,11 @@
       $('edit-heading').textContent = isRoutine ? 'Edit routine' : 'Edit task';
       $('edit-specific').classList.toggle('hidden', isRoutine);
       $('edit-routine').classList.toggle('hidden', !isRoutine);
-      $('edit-date').required = !isRoutine;
       $('edit-title').value = task.title;
       if (isRoutine) {
         editRoutineEditor.set(rule, task.remind_days_before);
       } else {
-        $('edit-date').value = task.due_date || '';
+        editDate.value = task.due_date || '';
         $('edit-remind').value = task.remind_days_before ? String(task.remind_days_before) : '';
       }
       $('edit-notes').value = task.notes || '';
@@ -321,7 +424,7 @@
       if (editingType === 'routine') {
         Object.assign(body, editRoutineEditor.get());
       } else {
-        body.due_date = $('edit-date').value;
+        body.due_date = editDate.value;
         body.remind_days_before = $('edit-remind').value || null;
       }
       await send('PATCH', `/api/tasks/${editingId}`, body);

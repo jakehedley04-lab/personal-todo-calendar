@@ -233,8 +233,15 @@ function createTaskStore(db, { now = () => Date.now(), settings } = {}) {
     ).all(date).map(rowToTask);
   }
 
+  /** Specific tasks due between two dates (inclusive). */
+  function specificsBetween(from, to) {
+    return db.prepare(
+      `SELECT * FROM tasks WHERE type = 'specific' AND due_date >= ? AND due_date <= ? ORDER BY due_date, created_at, id`
+    ).all(from, to).map(rowToTask);
+  }
+
   return {
-    get, getRule, createSpecific, createRoutine, allRoutines, completionsBetween, weekCount,
+    get, getRule, specificsBetween, createSpecific, createRoutine, allRoutines, completionsBetween, weekCount,
     update, setDone, remove, specificsDueOn,
   };
 }
