@@ -107,24 +107,28 @@ test('Early reminders do not show in Today (only things actually due today)', ()
   assert.deepEqual(today.items, []);
 });
 
-test('This Week: today to Sunday grouped by day; daily routines out; flexible once at the top', () => {
+test('This Week: 7 days from today grouped by day; daily routines out; flexible once at the top', () => {
   routine('Walk', { mode: 'fixed', frequency: 'daily' });
   const gym = routine('Gym', { mode: 'flexible', times_per_week: 3 });
   routine('Bins', { mode: 'fixed', frequency: 'weekdays', weekdays: [3, 5] }); // Thu, Sat
   task('Before week', '2026-12-02');
   task('Friday task', '2026-12-04');
   task('Next Monday', '2026-12-07');
+  task('Day 8, too far', '2026-12-10');
   store.setDone(gym, true, '2026-12-01'); // done Tuesday
 
   const w = weekView(store, TODAY);
-  assert.deepEqual(w.days.map((d) => d.date), ['2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06']);
-  assert.deepEqual(w.days.map((d) => titles(d.items)), [['Bins'], ['Friday task'], ['Bins'], []]);
+  assert.deepEqual(w.days.map((d) => d.date),
+    ['2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06', '2026-12-07', '2026-12-08', '2026-12-09']);
+  assert.deepEqual(w.days.map((d) => titles(d.items)), [['Bins'], ['Friday task'], ['Bins'], [], ['Next Monday'], [], []]);
   assert.equal(w.flexible.length, 1);
   assert.equal(w.flexible[0].title, 'Gym');
   assert.equal(w.flexible[0].week_count, 1);
   assert.equal(w.flexible[0].week_target, 3);
-  // On Sunday, the week is just Sunday
-  assert.deepEqual(weekView(store, '2026-12-06').days.map((d) => d.date), ['2026-12-06']);
+  // Always 7 days, even from a Sunday
+  const sun = weekView(store, '2026-12-06').days.map((d) => d.date);
+  assert.equal(sun.length, 7);
+  assert.equal(sun[6], '2026-12-12');
 });
 
 test('This Week: done items stay in their day, marked done', () => {

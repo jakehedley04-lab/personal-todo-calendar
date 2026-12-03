@@ -203,7 +203,7 @@
     setHeader(`${shortDate(data.start)} – ${shortDate(data.end)}`);
     const parts = [];
     if (data.flexible.length) {
-      parts.push(groupHead('Flexible this week'), el('ul', { class: 'list' }, data.flexible.map(renderItem)));
+      parts.push(groupHead('Flexible · resets Monday'), el('ul', { class: 'list' }, data.flexible.map(renderItem)));
     }
     for (const day of data.days) {
       const label = day.label === 'Today' || day.label === 'Tomorrow'
@@ -253,13 +253,16 @@
       el('span', { class: 'dots', 'aria-hidden': 'true' }, day.items.slice(0, 3).map((it) => el('span', { class: dotClass(it) })))));
     });
 
+    // ‹ December 2026 ›   (with a "Today" shortcut when looking at another month)
     const nav = el('div', { class: 'cal-nav' },
-      el('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Previous month',
-        onclick: () => { state.month = shiftMonth(data.month, -1); load(); } }, '‹'),
-      isCurrent ? null : el('button', { type: 'button', class: 'link-btn',
+      el('button', { type: 'button', class: 'link-btn cal-today', hidden: isCurrent,
         onclick: () => { state.month = null; state.selectedDate = null; load(); } }, 'Today'),
-      el('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Next month',
-        onclick: () => { state.month = shiftMonth(data.month, 1); load(); } }, '›'));
+      el('div', { class: 'cal-switch' },
+        el('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Previous month',
+          onclick: () => { state.month = shiftMonth(data.month, -1); load(); } }, '‹'),
+        el('span', { class: 'cal-month', text: formatDate(data.first, { month: 'long', year: 'numeric' }) }),
+        el('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Next month',
+          onclick: () => { state.month = shiftMonth(data.month, 1); load(); } }, '›')));
 
     const grid = el('div', { class: 'cal' },
       DOW.map((d, i) => el('span', { class: 'cal-dow' + (i >= 5 ? ' weekend' : ''), text: d })),

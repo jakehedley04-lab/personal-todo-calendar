@@ -140,9 +140,10 @@ function comingUpView(store, today) {
   return { items };
 }
 
-/** This Week: today to Sunday, grouped by day. Flexible routines appear once as a summary. */
+/** This Week: 7 days starting today, grouped by day. Flexible routines appear once as a
+ *  summary (their counters still follow the Monday-Sunday week). */
 function weekView(store, today) {
-  const end = addDays(startOfWeek(today), 6);
+  const end = addDays(today, 6);
   const items = itemsBetween(store, today, end);
   const days = [];
   for (let d = today; d <= end; d = addDays(d, 1)) {

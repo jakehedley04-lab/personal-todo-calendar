@@ -70,6 +70,46 @@
       settleTimer = setTimeout(() => onSettle(index()), 120);
     }, { passive: true });
 
+    // Drag with the mouse (touch screens already scroll natively).
+    let drag = null;
+    col.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'mouse' || e.button !== 0) return;
+      drag = { y: e.clientY, top: col.scrollTop, moved: false, lastY: e.clientY, lastT: performance.now(), v: 0 };
+      col.setPointerCapture(e.pointerId);
+      col.classList.add('dragging');
+      e.preventDefault();
+    });
+    col.addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      const dy = e.clientY - drag.y;
+      if (Math.abs(dy) > 3) drag.moved = true;
+      const now = performance.now();
+      const dt = Math.max(1, now - drag.lastT);
+      drag.v = (e.clientY - drag.lastY) / dt; // px per ms, for a little flick at the end
+      drag.lastY = e.clientY;
+      drag.lastT = now;
+      col.scrollTop = drag.top - dy;
+    });
+    const endDrag = (e) => {
+      if (!drag) return;
+      const { moved, lastT } = drag;
+      // Only fling if the mouse was still moving when released.
+      const v = performance.now() - lastT > 80 ? 0 : drag.v;
+      drag = null;
+      col.classList.remove('dragging');
+      if (col.hasPointerCapture(e.pointerId)) col.releasePointerCapture(e.pointerId);
+      if (!moved) {
+        // A plain click: select the row that was clicked.
+        const hit = document.elementsFromPoint(e.clientX, e.clientY).find((n) => n.classList && n.classList.contains('wheel-item') && col.contains(n));
+        if (hit) setIndex(Number(hit.dataset.i), true);
+        return;
+      }
+      const fling = Math.max(-6, Math.min(6, Math.round((-v * 180) / ITEM)));
+      setIndex(index() + fling, true);
+    };
+    col.addEventListener('pointerup', endDrag);
+    col.addEventListener('pointercancel', endDrag);
+
     col.addEventListener('keydown', (e) => {
       if (e.key === 'ArrowDown') { e.preventDefault(); setIndex(index() + 1, true); }
       if (e.key === 'ArrowUp') { e.preventDefault(); setIndex(index() - 1, true); }

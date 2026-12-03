@@ -69,8 +69,8 @@ Your tasks are stored in `data\todo.db`, which is **not** in the download, so up
 1. **Wheel date picker**: tap **Pick date** when adding a task. An iPhone-style sheet slides up with day / month / year wheels. Spin them and tap **Done**. **Today** jumps back to today. Pick 31 and then February: it snaps to the last real day. Editing a task's due date, routine start/end dates, and yearly dates (day + month only) all use the same wheels.
 2. **Coming Up**: everything from tomorrow to 7 days ahead, soonest first, with "Tomorrow" / "In 3 days" / "Mon 14 Dec" on the right. Daily and flexible routines are left out. Tap a row to edit it (no ticking here).
 3. **Early reminders**: add a task 10 days away with "Remind me early: 14 days". It appears at the bottom of Coming Up with a blue **Reminder** tag. A birthday shows up 7 days early by default (or whatever you chose). Early reminders never appear in Today.
-4. **This Week**: today to Sunday, grouped by day. Flexible routines (e.g. Gym 1/4) appear once at the top. "Every day" routines are left out. You can tick things here.
-5. **This Month**: a calendar grid like the iPhone's. Today is in a red circle, and dots show what's on each day (blue = task, green = routine, orange = yearly). Tap a day to see its items below. Use ‹ › to change month.
+4. **This Week**: the next 7 days starting today, grouped by day. Flexible routines (e.g. Gym 1/4) appear once at the top. "Every day" routines are left out. You can tick things here.
+5. **This Month**: a calendar grid like the iPhone's. Today is in a red circle, and dots show what's on each day (blue = task, green = routine, orange = yearly). Tap a day to see its items below. Use ‹ › to change month (the month name shows between the arrows; **Today** jumps back). On a computer you can also drag the date wheels with the mouse.
 
 ---
 
