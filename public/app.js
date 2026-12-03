@@ -85,12 +85,22 @@
     });
   });
 
+  // Large title + small red date line at the top, like the iPhone Calendar app.
+  const TITLES = {
+    today: 'Today', tomorrow: 'Tomorrow', coming: 'Coming Up', week: 'This Week', month: 'This Month', goals: 'Goals',
+  };
+  function setHeader(eyebrow) {
+    $('page-title').textContent = TITLES[state.view];
+    $('eyebrow').textContent = eyebrow || '\u00a0';
+  }
+
   let loadSeq = 0;
   async function load() {
     const seq = ++loadSeq;
     const view = state.view;
     const box = $('view');
     if (COMING_SOON[view]) {
+      setHeader(state.today ? formatDate(state.today) : '');
       const [name, stage] = COMING_SOON[view];
       box.replaceChildren(el('div', { class: 'empty' },
         el('p', { text: `${name} arrives in ${stage}.` })));
@@ -109,9 +119,9 @@
 
   function renderDay(data) {
     const box = $('view');
-    const heading = el('p', { class: 'day-heading muted', text: formatDate(data.date) });
+    setHeader(formatDate(data.date));
     const list = el('ul', { class: 'list' }, data.items.map(renderItem));
-    const parts = [heading];
+    const parts = [];
     if (!data.items.length) {
       parts.push(el('div', { class: 'empty' }, el('p', {
         text: data.done.length ? 'All done. Nice work!' : `Nothing for ${state.view === 'today' ? 'today' : 'tomorrow'} yet.`,
