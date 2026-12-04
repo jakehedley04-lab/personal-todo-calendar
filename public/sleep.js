@@ -5,7 +5,7 @@
   const page = document.getElementById('page-sleep');
 
   const FACES = [[1, '😫', 'Awful'], [2, '😕', 'Poor'], [3, '😐', 'OK'], [4, '🙂', 'Good'], [5, '😄', 'Great']];
-  const FEEL_COLOUR = { 1: 'var(--accent)', 2: 'var(--orange)', 3: 'var(--yellow)', 4: '#5ac8fa', 5: 'var(--ok)' };
+  const FEEL_COLOUR = { 1: 'var(--red)', 2: 'var(--orange)', 3: 'var(--yellow)', 4: '#5ac8fa', 5: 'var(--ok)' };
   const hm = (min) => (min == null ? '–' : `${Math.floor(min / 60)}h ${String(min % 60).padStart(2, '0')}m`);
   const short = (iso) => formatDate(iso, { weekday: 'short', day: 'numeric', month: 'short' });
   const addDays = (iso, n) => {

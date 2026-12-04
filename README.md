@@ -104,7 +104,7 @@ Tailscale links your phone and PC securely, as if they were on the same Wi-Fi, f
 1. In Safari, go to **`http://<your-pc-name>:3000`**, e.g. `http://desktop-abc123:3000`.
    - If the name doesn't work, use the PC's Tailscale IP address instead (it starts with `100.`; shown in the Tailscale app next to the PC), e.g. `http://100.101.102.103:3000`.
 2. Log in. You stay logged in for 90 days (renewed every time you use it).
-3. **Add it to your Home Screen:** tap the **Share** button → **Add to Home Screen** → **Add**. It gets a red to-do icon and opens full-screen like an app.
+3. **Add it to your Home Screen:** tap the **Share** button → **Add to Home Screen** → **Add**. It gets a blue to-do icon and opens full-screen like an app.
 
 Tailscale needs to be connected on your phone for the app to load. If it won't open, check the Tailscale app first.
 
@@ -157,7 +157,7 @@ Your data is in `data\todo.db`, which is **not** in the download, so updating ne
 ## Feature guide
 
 ### The basics
-- **Add**: type in "What needs doing?" and tap the red **＋** (or press Enter). That's a one-off **Task for tomorrow**. To change it, tap the **⚙ adjust** icon on the right of the box: choose **Task** (Today / Tomorrow / Pick date, early reminder) or **Routine** (repeating). Whatever you choose **stays chosen** for the next tasks too, until you switch tab (Today, This Month...), open the gym/diet/habits/sleep page, or refresh the page; then it goes back to "Tomorrow task".
+- **Add**: type in "What needs doing?" and tap the blue **＋** (or press Enter). That's a one-off **Task for tomorrow**. To change it, tap the **⚙ adjust** icon on the right of the box: choose **Task** (Today / Tomorrow / Pick date, early reminder) or **Routine** (repeating). Whatever you choose **stays chosen** for the next tasks too, until you switch tab (Today, This Month...), open the gym/diet/habits/sleep page, or refresh the page; then it goes back to "Tomorrow task".
 - **Tick** the circle to complete something; done items go to a collapsed **Done** section. Tap an item's name to edit or delete it.
 - **Tabs**: Today, Tomorrow, Coming Up, This Week, This Month, Goals.
 - **Routines**: set days (every day, days of the week, every few weeks, dates in the month, once a year) or **Flexible** (X times per week, with a counter that resets on Monday). Ticking a routine only completes that day; missed days never pile up. ⚙ → **All routines** lists them all.
@@ -167,7 +167,7 @@ Your data is in `data\todo.db`, which is **not** in the download, so updating ne
 
 These apply to one-off tasks and dated goal steps only (never routines, birthdays or other events).
 
-1. **Morning prompt ☀️**: when you first open the site on a new day and there are unfinished tasks from earlier days, a sheet asks **"Add these to today?"** with every task ticked. Tap the red button to bring them into Today.
+1. **Morning prompt ☀️**: when you first open the site on a new day and there are unfinished tasks from earlier days, a sheet asks **"Add these to today?"** with every task ticked. Tap the blue button to bring them into Today.
 2. **Untick a task** to choose something else for it: **Leave it**, **New date** (opens the wheel), or **Delete**.
 3. **Evening prompt 🌙**: open the site after your end-of-day time (21:00 by default) with unfinished tasks due today, and it asks **"Move these to tomorrow?"**, with the same options.
 4. **Once a day**: each prompt shows at most once a day. This is remembered on the PC, so seeing it on your phone means it won't pop up again on your computer. **Not now** closes it without changes.
@@ -191,7 +191,7 @@ Tip for testing the evening prompt now: set the end-of-day time to a few minutes
 2. **Coming Up**: everything from tomorrow to 7 days ahead, soonest first, with "Tomorrow" / "In 3 days" / "Mon 14 Dec" on the right. Daily and flexible routines are left out. Tap a row to edit it (no ticking here).
 3. **Early reminders**: add a task 10 days away with "Remind me early: 14 days". It appears at the bottom of Coming Up with a blue **Reminder** tag. A birthday shows up 7 days early by default (or whatever you chose). Early reminders never appear in Today.
 4. **This Week**: the next 7 days starting today, grouped by day. Flexible routines (e.g. Gym 1/4) appear once at the top. "Every day" routines are left out. You can tick things here.
-5. **This Month**: a calendar grid like the iPhone's. Today is in a red circle, and dots show what's on each day (blue = tasks, orange = dates & events, green = routines). Use ‹ › to change month (the month name shows between the arrows; **Today** jumps back). On a computer you can also drag the date wheels with the mouse.
+5. **This Month**: a calendar grid like the iPhone's. Today is in a blue circle, and dots show what's on each day (blue = tasks, orange = dates & events, green = routines). Use ‹ › to change month (the month name shows between the arrows; **Today** jumps back). On a computer you can also drag the date wheels with the mouse.
 6. **Day pop-up**: tap any day in the month. A sheet slides up listing everything on that day under **Dates & events**, **Tasks** and **Routines**. You can tick tasks there, and tapping an item edits it and then brings you back to the sheet.
 7. **＋ in the day pop-up**: add something to that day. Choose 🎂 Birthday, 💍 Anniversary, 🎄 Holiday, 🎵 Concert, 📅 Event or ✅ Task, type a name, and tap **Add**.
    - Every kind has a **Repeats every year** switch. It starts on for birthdays and anniversaries and off for the rest; flip it to choose annual or one-off.
@@ -238,6 +238,8 @@ Tap the 🥗 circle at the top left (tap it again to go back).
 **Events** (between This Month and Goals) lists everything coming up: concerts, trips, holidays, birthdays, anniversaries and other yearly dates, soonest first, grouped by month, each with a big countdown ("Today", "5 days", "40 days"). Anything within a week is highlighted in orange. Birthdays and other yearly dates show their next date; one-off events show however far ahead they are. Tap one to edit it.
 
 ## Showing or hiding routines
+
+**Dark or light**: the app starts in **dark mode**. To change it, tap the **⚙ settings** button → **Appearance** → **Dark** / **Light**. It switches straight away and is remembered on all your devices (the login page remembers the last look used on that device).
 
 On **Today** and **Tomorrow**, the **↻ Show daily routines** switch at the top of the list shows or hides your repeating routines (e.g. Walk, Gym 0/3), so you can see just your one-off tasks. Birthdays and other dates always stay visible. The choice is remembered on all your devices.
 

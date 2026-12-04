@@ -157,6 +157,13 @@ test('settings: kg or lb, rest timer length', () => {
   assert.throws(() => cleanSettings({ rest_seconds: 5 }), /Rest time/);
 });
 
+test('settings: dark (default) or light theme', () => {
+  const { DEFAULTS } = require('../src/settings');
+  assert.equal(DEFAULTS.theme, 'dark');
+  assert.deepEqual(cleanSettings({ theme: 'light' }), { theme: 'light' });
+  assert.throws(() => cleanSettings({ theme: 'blue' }), /dark or light/);
+});
+
 test('workouts: a named, ordered list of exercises', () => {
   const sq = gym.createExercise({ name: 'Squat', kind: 'weights' });
   const lp = gym.createExercise({ name: 'Leg press', kind: 'weights' });

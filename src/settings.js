@@ -8,6 +8,7 @@ const DEFAULTS = {
   water_target: 8,            // diet: glasses of water a day
   glass_ml: 250,              // diet: size of one glass
   show_routines: 1,           // Today/Tomorrow: show routines (1) or hide them (0)
+  theme: 'dark',              // look: 'dark' (default) or 'light'
 };
 
 const EMOJI_KINDS = ['birthday', 'anniversary', 'holiday', 'concert', 'event', 'task'];
@@ -76,6 +77,10 @@ function cleanSettings(b) {
     const n = Number(b.glass_ml);
     if (!Number.isInteger(n) || n < 50 || n > 1500) bad('Glass size must be between 50 and 1500 ml.');
     out.glass_ml = n;
+  }
+  if ('theme' in b) {
+    if (b.theme !== 'dark' && b.theme !== 'light') bad('Theme must be dark or light.');
+    out.theme = b.theme;
   }
   if ('show_routines' in b) out.show_routines = b.show_routines ? 1 : 0;
   if ('category_emojis' in b) out.category_emojis = JSON.stringify(cleanEmojis(b.category_emojis));

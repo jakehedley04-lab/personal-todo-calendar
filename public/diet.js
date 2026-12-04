@@ -117,20 +117,31 @@
         await show();
       } catch (err) { toast(err.message); }
     };
-    const glasses = el('div', { class: 'glasses' }, Array.from({ length: slots }, (_, i) => el('button', {
+    // One slim segment per glass: tap to fill up to it (tap the last full one to undo it)
+    const glasses = el('div', { class: 'glasses', role: 'group', 'aria-label': 'Glasses' }, Array.from({ length: slots }, (_, i) => el('button', {
       type: 'button', class: 'glass' + (i < w.glasses ? ' full' : '') + (i >= w.target ? ' extra' : ''),
       'aria-label': `${i + 1} glass${i ? 'es' : ''}`,
-      onclick: () => setTo(i + 1 === w.glasses ? i : i + 1), // tap the last full glass to undo it
-    }, el('span'))));
+      onclick: () => setTo(i + 1 === w.glasses ? i : i + 1),
+    })));
     const litres = (w.glasses * w.glass_ml) / 1000;
-    return el('div', { class: 'water-card' + (w.glasses >= w.target ? ' met' : '') },
+    const goalL = (w.target * w.glass_ml) / 1000;
+    const met = w.glasses >= w.target;
+    // A water bottle that fills up towards today's goal
+    const fill = el('div', { class: 'bottle-fill' });
+    fill.style.height = `${Math.min(100, Math.round((w.glasses / w.target) * 100))}%`; // CSSOM, allowed by the page's security policy
+    const bottle = el('div', { class: 'bottle', 'aria-hidden': 'true' },
+      el('div', { class: 'bottle-cap' }), el('div', { class: 'bottle-neck' }),
+      el('div', { class: 'bottle-body' }, fill, el('div', { class: 'bottle-shine' })));
+    return el('div', { class: 'water-card' + (met ? ' met' : '') },
       el('div', { class: 'water-top' },
-        el('div', {},
-          el('div', { class: 'water-num', text: `${w.glasses} / ${w.target}` }),
-          el('div', { class: 'hint', text: `glasses · ${fmt(litres)} L${w.glasses >= w.target ? ' · goal hit ✓' : ''}` })),
-        el('div', { class: 'water-btns' },
-          el('button', { type: 'button', 'aria-label': 'One glass less', disabled: !w.glasses, onclick: () => setTo(w.glasses - 1) }, '−'),
-          el('button', { type: 'button', class: 'primary', 'aria-label': 'One more glass', onclick: () => setTo(w.glasses + 1) }, '+'))),
+        bottle,
+        el('div', { class: 'water-info' },
+          el('div', { class: 'w-label', text: met ? 'Goal hit ✓' : 'Today' }),
+          el('div', { class: 'water-num' }, String(w.glasses), el('small', { text: ` / ${w.target} glasses` })),
+          el('div', { class: 'w-sub', text: `${fmt(litres)} L of ${fmt(goalL)} L` }),
+          el('div', { class: 'water-btns' },
+            el('button', { type: 'button', class: 'round-btn', 'aria-label': 'One glass less', disabled: !w.glasses, onclick: () => setTo(w.glasses - 1) }, '−'),
+            el('button', { type: 'button', class: 'round-btn primary', 'aria-label': 'One more glass', onclick: () => setTo(w.glasses + 1) }, '+')))),
       glasses);
   }
 

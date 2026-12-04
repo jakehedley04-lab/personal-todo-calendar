@@ -1388,6 +1388,17 @@
   $('set-water').addEventListener('change', (e) => saveSetting({ water_target: Number(e.target.value) }).then(() => refreshPage()));
   $('set-glass').addEventListener('change', (e) => saveSetting({ glass_ml: Number(e.target.value) }).then(() => refreshPage()));
   $('settings-close').addEventListener('click', () => settingsDialog.close());
+  // Dark / Light: switch straight away, remember it on this device and on the PC (so other devices match).
+  const themeButtons = document.querySelectorAll('[data-theme-choice]');
+  const markTheme = () => themeButtons.forEach((b) => b.setAttribute('aria-checked', String(b.dataset.themeChoice === window.Theme.get())));
+  themeButtons.forEach((b) => b.addEventListener('click', () => {
+    if (window.Theme.get() === b.dataset.themeChoice) return;
+    window.Theme.set(b.dataset.themeChoice);
+    markTheme();
+    saveSetting({ theme: b.dataset.themeChoice });
+  }));
+  settingsDialog.addEventListener('toggle', markTheme);
+  markTheme();
 
   api('/api/me').then((me) => { $('who').textContent = me.username; }).catch(() => {});
 
@@ -1456,6 +1467,7 @@
   setWhen('tomorrow'); // new tasks go on tomorrow unless you change it
   api('/api/settings').then((r) => {
     state.settings = r.settings;
+    if (r.settings.theme && r.settings.theme !== window.Theme.get()) { window.Theme.set(r.settings.theme); markTheme(); }
     refreshEmojis();
     addRoutineEditor.reset();
     if (state.page !== 'home') refreshPage(); // e.g. kg/lb on the gym page

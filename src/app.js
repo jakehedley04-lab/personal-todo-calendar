@@ -25,7 +25,7 @@ const PUBLIC_DIR = path.join(__dirname, '..', 'public');
 
 // Files anyone may load without being logged in (the login/setup pages need them).
 const PUBLIC_FILES = new Set([
-  '/login.html', '/setup.html', '/style.css', '/auth-page.js', '/favicon.svg',
+  '/login.html', '/setup.html', '/style.css', '/auth-page.js', '/theme.js', '/favicon.svg',
   '/apple-touch-icon.png', '/icon-512.png', '/manifest.webmanifest', // for "Add to Home Screen"
 ]);
 

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en-GB">
+<html lang="en-GB" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -7,17 +7,23 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#000000">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="To-Do">
+  <script src="/theme.js"></script>
   <link rel="stylesheet" href="/style.css">
 </head>
 <body class="auth-page">
   <main class="wrap">
-    <form class="card" id="auth-form" data-endpoint="/api/login" autocomplete="on">
-      <h1>Log in</h1>
-      <p class="muted">Your to-do calendar</p>
+    <div class="brand">
+      <img class="brand-icon" src="/apple-touch-icon.png" alt="" width="64" height="64">
+      <p class="brand-name">To-Do Calendar</p>
+    </div>
+    <form class="card auth-card" id="auth-form" data-endpoint="/api/login" autocomplete="on">
+      <h1>Welcome back</h1>
+      <p class="muted">Log in to see your day.</p>
       <label for="username">Username</label>
       <input id="username" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required>
       <label for="password">Password</label>
