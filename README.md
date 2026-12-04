@@ -14,8 +14,8 @@ A personal, single-user to-do list and calendar. It runs on your Windows PC and 
 | 6 | Evening/morning prompts, settings | ✅ Done |
 | 7 | Auto-start on boot, Tailscale guide, backups | ✅ Done |
 | 8 | Gym tracker: exercises, sets, personal bests, kg/lb, rest timer | ✅ Done |
-| 9 | Body weight & goal progress bars | ⏳ Next |
-| 10 | Diet tracker: foods & macros, water, streaks | |
+| 9 | Body weight & goal progress bars | ✅ Done |
+| 10 | Diet tracker: foods & macros, water, streaks | ⏳ Next |
 | 11 | Quick notes & calendar modes (All / Gym / Diet / Notes) | |
 
 **Contents:** [First-time setup](#part-1-first-time-setup) · [Always on, from your phone](#part-2-always-on-from-your-phone) · [Backups](#backups) · [Updating](#updating-the-app) · [Troubleshooting](#troubleshooting) · [Feature guide](#feature-guide)
@@ -218,6 +218,8 @@ Tap the 🏋️ circle at the top left (tap it again to go back).
 5. **‹ ›** at the top lets you log a workout for an earlier day.
 6. **⏱️ Rest timer**: green **GO** while you do the set. Tap anywhere when you finish and it turns blue and counts down your rest (−15s / +15s / Skip). When it hits zero it beeps and goes green again. The screen stays on while it's open.
 7. **⚙ Settings → Gym**: kg or lb, and the rest time.
+8. **Body weight**: tap **⚖️ Log this week's weight** (it reminds you until you've weighed in this week, Monday–Sunday). You'll see your latest weight, the change since last time, a small trend line, and your history.
+9. **Goals**: tap **＋ Add goal**. Choose **Body weight** (e.g. get to 75 kg, or gain to 90 kg) or an **Exercise** (e.g. bench 100 kg; for bodyweight exercises it's reps, cardio is distance, holds are seconds). Each goal gets a bar that fills from left to right and changes from **red** through purple to **light blue** as you get closer. Tap a goal to change its target or starting point, or delete it.
 
 ## Useful commands
 Run these in a Command Prompt opened in the app folder (in File Explorer, click the address bar, type `cmd`, press Enter):
