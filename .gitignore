@@ -3,3 +3,6 @@ data/*.db
 data/*.db-*
 *.log
 .env
+data/backups/
+data/*.log
+data/*.log.old

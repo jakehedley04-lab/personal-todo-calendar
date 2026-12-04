@@ -1073,6 +1073,12 @@
     $('set-eod').value = state.settings.end_of_day_time || '21:00';
     $('set-yearly').value = String(state.settings.yearly_remind_default || 0);
     settingsDialog.showModal();
+    api('/api/backup/status').then((b) => {
+      const latest = b.backups[0];
+      $('backup-info').textContent = latest
+        ? `Last automatic backup: ${formatDate(latest.date, { weekday: 'short', day: 'numeric', month: 'short' })}. The PC keeps the last ${b.keep} days in data\\backups.`
+        : 'The PC saves a backup automatically every day (the first one appears after the app restarts).';
+    }).catch(() => {});
   });
   async function saveSetting(body) {
     try {

@@ -9,6 +9,9 @@ module.exports = {
   HOST: process.env.HOST || '0.0.0.0',
   // The single SQLite database file. Back this file up!
   DB_PATH: process.env.DB_PATH || path.join(__dirname, '..', 'data', 'todo.db'),
+  // Automatic daily backups go here; the newest BACKUP_KEEP are kept.
+  BACKUP_DIR: process.env.BACKUP_DIR || path.join(__dirname, '..', 'data', 'backups'),
+  BACKUP_KEEP: 14,
   TIMEZONE: 'Europe/London',
   SESSION_DAYS: 90,
   LOGIN_MAX_FAILS: 5,

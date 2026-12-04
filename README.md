@@ -1,8 +1,8 @@
 # Personal To-Do Calendar
 
-A personal, single-user to-do list and calendar. It runs on your Windows PC and you use it from your phone's browser via Tailscale.
+A personal, single-user to-do list and calendar. It runs on your Windows PC and you use it from your phone's browser, from anywhere, via Tailscale.
 
-**Build progress**
+**Build progress: all 7 stages done ✅**
 
 | Stage | What | Status |
 |---|---|---|
@@ -12,16 +12,18 @@ A personal, single-user to-do list and calendar. It runs on your Windows PC and 
 | 4 | Coming Up / This Week / This Month, early reminders | ✅ Done |
 | 5 | Goals | ✅ Done |
 | 6 | Evening/morning prompts, settings | ✅ Done |
-| 7 | Auto-start on boot, Tailscale guide, backups | ⏳ Next |
+| 7 | Auto-start on boot, Tailscale guide, backups | ✅ Done |
+
+**Contents:** [First-time setup](#part-1-first-time-setup) · [Always on, from your phone](#part-2-always-on-from-your-phone) · [Backups](#backups) · [Updating](#updating-the-app) · [Troubleshooting](#troubleshooting) · [Feature guide](#feature-guide)
 
 ---
 
-## Running it on Windows 10 (first time)
+## Part 1: First-time setup
 
-You only need to do steps 1–3 once.
+You only need to do this once.
 
 ### 1. Install Node.js
-1. Go to <https://nodejs.org> and download the **LTS** version (version 22.13 or newer; 24.x is ideal).
+1. Go to <https://nodejs.org> and download the **LTS** version (version 22.13 or newer).
 2. Run the installer and click **Next** through it with the default options.
 3. Check it worked: press the Windows key, type `cmd`, press Enter, then type:
    ```
@@ -33,38 +35,131 @@ You only need to do steps 1–3 once.
 Easiest way (no Git needed):
 1. Open <https://github.com/jakehedley04-lab/personal-todo-calendar>.
 2. Click the green **Code** button → **Download ZIP**.
-3. Unzip it to **`C:\todo-calendar`** (or anywhere in your own user folder).
+3. Unzip it to **`C:\todo-calendar`**.
    - ⚠️ **Not** inside `C:\Program Files`: Windows locks that folder and the app can't install or save data there.
    - Not in Downloads either, so you don't delete it by accident.
 
-If you have Git installed you can instead run `git clone https://github.com/jakehedley04-lab/personal-todo-calendar.git C:\todo-calendar`. This makes updating to later stages easier (`git pull`).
+If you have Git installed you can instead run `git clone https://github.com/jakehedley04-lab/personal-todo-calendar.git C:\todo-calendar`. This makes updating easier (`git pull`).
 
-### 3. Start it
+### 3. Try it in a window
 Double-click **`start.bat`** in that folder.
 - The first time, it installs what it needs (takes ~30 seconds).
-- A black window stays open saying **"To-do calendar is running"**. Keep this window open; closing it stops the site.
-- If Windows Firewall asks whether to allow Node.js, tick **Private networks** and click **Allow**. (This lets your phone reach it later.)
+- A black window stays open saying **"To-do calendar is running"**. Closing it stops the site.
 
 ### 4. Create your account
 Open <http://localhost:3000> in a browser on the PC. You'll see **Welcome**: choose a username and password. That's your one and only account; nobody else can create one afterwards.
 
 ---
 
-## Updating to a new stage
+## Part 2: Always on, from your phone
 
-Your tasks are stored in `data\todo.db`, which is **not** in the download, so updating never touches your data.
+Do these four steps once. After that, the app runs in the background whenever the PC is on, and your phone can reach it from anywhere.
 
-1. Close the black server window.
-2. Download the ZIP again from GitHub (**Code → Download ZIP**).
-3. Open the ZIP, go into the `personal-todo-calendar-main` folder inside it, select everything, and copy it into `C:\todo-calendar`. When Windows asks, choose **Replace the files in the destination**.
-4. Double-click `start.bat` again.
-5. On your phone or browser, refresh the page.
+### A. Stop the PC from sleeping
+The site only works while the PC is awake.
+1. Open **Settings → System → Power & sleep**.
+2. Under **Sleep**, set **When plugged in, PC goes to sleep after** to **Never**.
+3. The screen turning off is fine; only *sleep* stops the app.
 
-(If you used `git clone`, just run `git pull` in the folder instead of steps 2–3.)
+(Laptop? Also check **Control Panel → Power Options → Choose what closing the lid does** → *Do nothing* when plugged in, if you keep the lid closed.)
+
+### B. Start automatically with Windows
+1. **Close the black `start.bat` window** if it's open (only one copy can run at a time).
+2. Open the **`windows`** folder inside `C:\todo-calendar` and double-click **`install-autostart.bat`**.
+3. Windows asks *"Do you want to allow this app to make changes?"*. Click **Yes**.
+4. Wait for **"All done!"**, then press any key.
+
+That's it. The app now runs in the background (no window) every time Windows starts, even before you log in, and restarts itself within a minute if it ever stops. It also adds a firewall rule that lets **only your Tailscale devices** reach it.
+
+Other tools in the `windows` folder:
+
+| Double-click | What it does |
+|---|---|
+| `restart-server.bat` | Restart the background app (do this after updating) |
+| `open-log.bat` | See what the background app has been doing (start-ups, backups, errors) |
+| `open-backups-folder.bat` | Open the folder with the daily backups |
+| `uninstall-autostart.bat` | Turn the automatic start off (your data is kept). Then use `start.bat` instead. |
+
+### C. Set up Tailscale (your private network)
+Tailscale links your phone and PC securely, as if they were on the same Wi-Fi, from anywhere. It's free for personal use. Nothing is opened up to the public internet.
+
+**On the PC**
+1. Go to <https://tailscale.com/download/windows>, download and install it.
+2. Click the Tailscale icon by the clock → **Log in**. Sign in with Google, Microsoft or Apple (use the **same** one on your phone).
+3. Right-click the Tailscale icon → **Preferences** → turn on **Run unattended**. This keeps it connected after a restart, even before anyone logs in.
+4. Note your PC's Tailscale name and address: they're shown in the Tailscale menu (and in the Tailscale app on your phone). The name is usually your PC's name in lower case (e.g. `desktop-abc123`); the address starts with `100.`.
+
+**On your iPhone**
+1. Install **Tailscale** from the App Store.
+2. Open it, sign in with the **same** account as on the PC, and allow the VPN configuration when asked.
+3. Make sure the switch at the top is **on (Connected)**. You'll see your PC listed.
+
+(Android: same steps with Tailscale from the Play Store.)
+
+### D. Open it on your phone
+1. In Safari, go to **`http://<your-pc-name>:3000`**, e.g. `http://desktop-abc123:3000`.
+   - If the name doesn't work, use the PC's Tailscale IP address instead (it starts with `100.`; shown in the Tailscale app next to the PC), e.g. `http://100.101.102.103:3000`.
+2. Log in. You stay logged in for 90 days (renewed every time you use it).
+3. **Add it to your Home Screen:** tap the **Share** button → **Add to Home Screen** → **Add**. It gets a red to-do icon and opens full-screen like an app.
+
+Tailscale needs to be connected on your phone for the app to load. If it won't open, check the Tailscale app first.
 
 ---
 
-## Testing Stage 6: unfinished-task prompts and settings
+## Backups
+
+**Automatic:** every day the app saves a complete copy of your data to **`C:\todo-calendar\data\backups`** (`todo-2026-12-04.db`, …). It keeps the last **14 days** and deletes older ones. The first backup is made when the app starts, then once a day.
+
+**Download one any time:** ⚙ Settings → **Download a backup** (works from your phone too; on iPhone it saves to the Files app).
+
+**Keep a copy off the PC:** if the PC's drive died, backups on that same drive would go with it. Every so often, copy the newest file from `data\backups` to OneDrive, Google Drive or a USB stick (`windows\open-backups-folder.bat` opens the folder). Even simpler: put the downloaded backup in iCloud Drive from your phone.
+
+**To restore a backup:**
+1. Stop the app: `windows\uninstall-autostart.bat` (or close the `start.bat` window).
+2. In `C:\todo-calendar\data`, rename `todo.db` to `todo-old.db` (keep it in case you change your mind), and delete `todo.db-wal` / `todo.db-shm` if they're there.
+3. Copy the backup you want into `data` and rename it to `todo.db`.
+4. Start the app again: `windows\install-autostart.bat` (or `start.bat`).
+
+---
+
+## Updating the app
+
+Your data is in `data\todo.db`, which is **not** in the download, so updating never touches it.
+
+1. Download the ZIP again from GitHub (**Code → Download ZIP**).
+2. Open the ZIP, go into the `personal-todo-calendar-main` folder inside it, select everything, and copy it into `C:\todo-calendar`. Choose **Replace the files in the destination**.
+3. Restart the app:
+   - With automatic start: double-click **`windows\restart-server.bat`**.
+   - Without: close the black window and double-click `start.bat`.
+4. Refresh the page on your phone.
+
+(If you used `git clone`, run `git pull` instead of steps 1–2.)
+
+---
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| Phone says it can't connect | Is the PC on and awake? Is Tailscale **Connected** on both phone and PC? Try the `100.x.x.x` address instead of the name. |
+| Works on the PC, not the phone | Run `windows\install-autostart.bat` again (it re-adds the firewall rule). |
+| "Port 3000 is already in use" in the black window | The background app is already running. Just open <http://localhost:3000>; you don't need `start.bat`. |
+| Site stopped working after an update | Double-click `windows\open-log.bat` and look at the last lines; then `windows\restart-server.bat`. |
+| Forgot your password | On the PC, open a Command Prompt in `C:\todo-calendar` and run `npm run set-password`. |
+| Everything else | `windows\open-log.bat` shows what the app has been doing, including any errors. |
+
+---
+
+## Feature guide
+
+### The basics
+- **Add**: type in "What needs doing?", then choose **Specific** (one-off, with Today / Tomorrow / Pick date), **Routine** (repeating) or **Goal**.
+- **Tick** the circle to complete something; done items go to a collapsed **Done** section. Tap an item's name to edit or delete it.
+- **Tabs**: Today, Tomorrow, Coming Up, This Week, This Month, Goals.
+- **Routines**: set days (every day, days of the week, every few weeks, dates in the month, once a year) or **Flexible** (X times per week, with a counter that resets on Monday). Ticking a routine only completes that day; missed days never pile up. ⚙ → **All routines** lists them all.
+- **Month calendar**: tap a day for a pop-up of everything on it; its **＋** adds birthdays, anniversaries, holidays, concerts, events or tasks (each can repeat every year or happen once). Hold down a kind's button to change its emoji.
+
+### Unfinished-task prompts and settings
 
 These apply to one-off tasks and dated goal steps only (never routines, birthdays or other events).
 
@@ -77,7 +172,7 @@ These apply to one-off tasks and dated goal steps only (never routines, birthday
 
 Tip for testing the evening prompt now: set the end-of-day time to a few minutes from now, add a task for today, wait, then refresh.
 
-## Testing Stage 5: goals
+### Goals
 
 1. **Add a goal**: type e.g. "Run a half marathon", tap **Goal**. Optionally pick a **deadline** (wheel, with "No deadline" to clear), a **Remind me early** for the deadline, **steps** (type one and press Enter or Add; each can have its own date), and a **description**. Tap **Add**.
 2. **Goals tab**: each goal is a card showing a progress bar, "1 of 4 steps", and a countdown ("10 days left" / "Due today" / "Overdue by 2 days" in red). Goals with the soonest deadline come first. Tap **Steps** to expand the list, tick steps, or add more at the bottom.
@@ -86,7 +181,7 @@ Tip for testing the evening prompt now: set the end-of-day time to a few minutes
 5. **Deadlines** show in Today (on the day), Coming Up (tagged "Goal deadline", and early if you set a reminder) and This Month (red dots). Ticking a deadline in Today completes the goal.
 6. **Edit**: tap a goal's name to change its name, deadline, reminder or description, or to delete it (its steps go too). Tap a step to rename it, change or clear its date.
 
-## Testing Stage 4: views, early reminders, wheel date picker
+### Coming Up, This Week, This Month, events and the date wheel
 
 1. **Wheel date picker**: tap **Pick date** when adding a task. An iPhone-style sheet slides up with day / month / year wheels. Spin them and tap **Done**. **Today** jumps back to today. Pick 31 and then February: it snaps to the last real day. Editing a task's due date, routine start/end dates, and yearly dates (day + month only) all use the same wheels.
 2. **Coming Up**: everything from tomorrow to 7 days ahead, soonest first, with "Tomorrow" / "In 3 days" / "Mon 14 Dec" on the right. Daily and flexible routines are left out. Tap a row to edit it (no ticking here).
@@ -108,19 +203,40 @@ Run these in a Command Prompt opened in the app folder (in File Explorer, click 
 
 | Command | What it does |
 |---|---|
-| `npm start` | Start the site (same as `start.bat`) |
+| `npm start` | Start the site in this window (same as `start.bat`) |
 | `npm run set-password` | Forgot your password? Reset it from the PC. Logs out all devices. |
 | `npm test` | Run the automated tests |
 
 ## Where your data lives
-Everything is in one file: **`data\todo.db`**. To back up, copy that file somewhere safe (ideally while the site is stopped). More on backups in Stage 7.
+- **`data\todo.db`**: everything (tasks, routines, events, goals, ticks, settings, your login). One SQLite file.
+- **`data\backups\`**: the automatic daily backups.
+- **`data\server.log`**: what the background app has been doing.
+
+None of these are ever uploaded to GitHub.
 
 ## Security notes
 - Passwords are hashed with bcrypt; never stored as plain text.
 - Login cookie is HttpOnly and SameSite=Strict, lasting 90 days.
 - Every page and API needs login, except the login/setup pages.
 - 5 failed logins → 5-minute lockout.
-- The site is meant to be reached only through Tailscale (your private network), not the open internet. Don't port-forward it on your router.
+- The firewall rule only lets Tailscale devices in, and Tailscale encrypts everything between your phone and the PC. Don't port-forward the app on your router.
 
 ## Tech
-Node.js + Express, SQLite via Node's built-in `node:sqlite` (one file, nothing to compile), plain HTML/CSS/JS. No Windows-only code, so it can move to a Raspberry Pi later unchanged. Timezone is fixed to Europe/London.
+Node.js + Express, SQLite via Node's built-in `node:sqlite` (one file, nothing to compile), plain HTML/CSS/JS. Timezone is fixed to Europe/London, and dates never shift with the clock changes.
+
+**Moving to a Raspberry Pi / Linux later:** nothing in the app is Windows-only. Copy the folder (including `data`), install Node.js 22+, run `npm install --omit=dev`, then `npm start`. To start it at boot there, a systemd service like this works (adjust the paths and user):
+
+```ini
+[Unit]
+Description=To-do calendar
+After=network-online.target
+
+[Service]
+WorkingDirectory=/home/pi/todo-calendar
+ExecStart=/usr/bin/node --disable-warning=ExperimentalWarning src/server.js --log-file=data/server.log
+Restart=always
+User=pi
+
+[Install]
+WantedBy=multi-user.target
+```

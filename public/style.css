@@ -604,3 +604,8 @@ dialog h2 { margin-bottom: 4px; }
 #settings-dialog .group-head { margin-top: 20px; }
 #password-form input { background: var(--surface); }
 @media (prefers-color-scheme: dark) { #password-form input { background: #3a3a3c; } }
+
+/* ---------- Stage 7 ---------- */
+a.btn {
+  display: flex; align-items: center; justify-content: center; text-decoration: none; box-sizing: border-box;
+}

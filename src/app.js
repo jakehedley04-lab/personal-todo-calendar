@@ -5,17 +5,26 @@ const { createAuth } = require('./auth');
 const { createTaskStore } = require('./tasks');
 const { createSettings } = require('./settings');
 const { tasksRouter } = require('./routes/tasks');
+const os = require('node:os');
+const fs = require('node:fs');
+const config = require('./config');
+const { createBackups } = require('./backup');
+const { todayISO } = require('./dates');
 
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
 
 // Files anyone may load without being logged in (the login/setup pages need them).
-const PUBLIC_FILES = new Set(['/login.html', '/setup.html', '/style.css', '/auth-page.js', '/favicon.svg']);
+const PUBLIC_FILES = new Set([
+  '/login.html', '/setup.html', '/style.css', '/auth-page.js', '/favicon.svg',
+  '/apple-touch-icon.png', '/icon-512.png', '/manifest.webmanifest', // for "Add to Home Screen"
+]);
 
 function createApp(db, opts = {}) {
   const now = opts.now || (() => Date.now());
   const auth = opts.auth || createAuth(db, { now });
   const settings = createSettings(db);
   const store = createTaskStore(db, { now, settings });
+  const backups = opts.backups || createBackups(db, { dir: config.BACKUP_DIR, keep: config.BACKUP_KEEP });
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '100kb' }));
@@ -131,6 +140,23 @@ function createApp(db, opts = {}) {
 
   app.use('/api', tasksRouter({ store, settings, now }));
 
+  // ---------- backups ----------
+  app.get('/api/backup/status', (req, res) => {
+    res.json({ keep: config.BACKUP_KEEP, backups: backups.list() });
+  });
+
+  // Download a fresh, complete copy of the database (works from the phone too).
+  app.get('/api/backup', (req, res, next) => {
+    const date = todayISO(now());
+    const file = `${os.tmpdir()}/todo-download-${process.pid}-${Date.now()}.db`;
+    try {
+      backups.snapshot(file);
+    } catch (err) {
+      return next(err);
+    }
+    res.download(file, `todo-backup-${date}.db`, () => fs.rm(file, { force: true }, () => {}));
+  });
+
   app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
 
   app.use(express.static(PUBLIC_DIR, { index: 'index.html' }));
@@ -143,6 +169,7 @@ function createApp(db, opts = {}) {
   });
 
   app.locals.auth = auth;
+  app.locals.backups = backups;
   return app;
 }
 
