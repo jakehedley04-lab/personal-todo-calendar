@@ -14,7 +14,7 @@ function gymRouter({ gym, now }) {
   // Everything for the Gym page. ?date=YYYY-MM-DD (default today)
   r.get('/', (req, res) => {
     const date = dateOr(req.query.date);
-    res.json({ today: today(), date, exercises: gym.day(date), workouts: gym.workouts(), weights: gym.weights(), goals: gym.goals() });
+    res.json({ today: today(), date, exercises: gym.day(date), workouts: gym.workouts(), weights: gym.weights(), goals: gym.goals(), summary: gym.summary(date) });
   });
 
   r.post('/exercises', (req, res) => res.status(201).json({ exercise: gym.createExercise(req.body || {}) }));

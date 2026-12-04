@@ -991,3 +991,179 @@ button.add-plus { flex: 0 0 30px; width: 30px; height: 30px; min-height: 30px; p
 .sl-day { font-size: 11px; color: var(--muted); margin-top: 3px; }
 .note-card.dream { border-left-color: #bf5af2; background: color-mix(in srgb, #bf5af2 10%, var(--surface)); }
 .note-card.static { cursor: default; }
+
+/* =====================================================================
+   DESIGN REFRESH: same black + red iPhone look, more refined.
+   Soft card surfaces with a fine edge, larger radii, calmer labels,
+   bold numbers, line icons, more air.
+   ===================================================================== */
+:root {
+  --edge: rgba(0, 0, 0, 0.06);
+  --card: linear-gradient(180deg, #ffffff 0%, #fbfbfd 100%);
+  --card-2: #f4f4f7;
+  --lift: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 16px rgba(0, 0, 0, 0.04);
+  --r-lg: 22px;
+  --r-md: 16px;
+  --display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --edge: rgba(255, 255, 255, 0.07);
+    --card: linear-gradient(180deg, #1f1f22 0%, #161618 100%);
+    --card-2: #232326;
+    --lift: none;
+  }
+}
+body { letter-spacing: -0.012em; }
+.wrap { max-width: 680px; padding-left: max(18px, env(safe-area-inset-left)); padding-right: max(18px, env(safe-area-inset-right)); }
+
+/* ----- header ----- */
+.topbar { gap: 14px; margin: 6px 0 18px; }
+.circle-btn, #settings-btn {
+  width: 42px; height: 42px; min-height: 42px; padding: 0; border-radius: 50%;
+  background: var(--card-2); border: 1px solid var(--edge); color: var(--text);
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.circle-btn .ico { width: 21px; height: 21px; }
+.ico { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.ico.sm { width: 16px; height: 16px; }
+.circle-btn.active { box-shadow: none; background: var(--accent); border-color: var(--accent); color: #fff; }
+@media (max-width: 400px) { .circle-btn, #settings-btn { width: 38px; height: 38px; min-height: 38px; } .circle-btn .ico { width: 19px; height: 19px; } }
+.eyebrow { text-transform: none; letter-spacing: -0.005em; font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+h1 { font-family: var(--display); font-size: 38px; font-weight: 700; letter-spacing: -0.03em; }
+.quick-row { margin: -2px 0 8px; }
+.quick-note {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 5px 12px 5px 10px;
+  background: var(--card-2); border: 1px solid var(--edge); color: var(--muted); font-weight: 600; font-size: 13px;
+}
+.quick-note .ico { color: #ffd60a; }
+
+/* ----- surfaces: one consistent card style everywhere ----- */
+.add-card, .list, .goal-card, .ex-tile, .streak, .total-tile, .water-card, .weight-card, .goal-row, .habit-card,
+.sleep-card, .event-card, .card, .routine-switch, .gym-info, .set-list, .wk-card, .goal-empty, .sl-chart-card,
+.widget, .switch-row, .day-tools .pill-toggle {
+  background: var(--card); border: 1px solid var(--edge); box-shadow: var(--lift);
+}
+.add-card, .list, .goal-card, .streak, .water-card, .weight-card, .goal-row, .habit-card, .sleep-card,
+.event-card, .card, .wk-card, .sl-chart-card, .widget, .ex-tile { border-radius: var(--r-lg); }
+.total-tile, .routine-switch, .gym-info, .set-list, .switch-row { border-radius: var(--r-md); }
+.ex-tile.add, .new-goal, .goal-empty { background: transparent; box-shadow: none; border: 1.5px dashed var(--faint); }
+.ex-tile.done { border-color: color-mix(in srgb, var(--ok) 55%, transparent); }
+.ex-tile.workout { background: var(--card); }
+dialog { border: 1px solid var(--edge); border-bottom: 0; }
+
+/* ----- add box ----- */
+.add-input { font-size: 18px !important; }
+.add-options { border-top-color: var(--edge); }
+.chip { background: var(--card-2); border: 1px solid var(--edge); }
+.chip[aria-checked=true], .chip.on { border-color: var(--accent); }
+.seg { background: var(--card-2); border: 1px solid var(--edge); border-radius: 11px; }
+
+/* ----- tabs: calm pills ----- */
+.tabs { gap: 6px; margin-bottom: 18px; }
+.tabs button { min-height: 34px; padding: 6px 14px; font-size: 14.5px; border: 1px solid transparent; }
+.tabs button[aria-selected=true] { background: var(--card-2); border-color: var(--edge); color: var(--text); }
+
+/* ----- section titles: bold sentence case, like the references ----- */
+.group-head {
+  text-transform: none; letter-spacing: -0.02em; color: var(--text);
+  font-family: var(--display); font-size: 21px; font-weight: 700; margin: 30px 2px 12px;
+}
+dialog .group-head, #day-sections .group-head { font-size: 17px; margin: 20px 2px 8px; }
+.head-action { margin-top: 2px; }
+.small-label { letter-spacing: 0.03em; font-size: 12px; font-weight: 600; }
+.hint { font-size: 13px; }
+
+/* ----- lists ----- */
+.item { min-height: 56px; }
+.item + .item::before { background: var(--edge); height: 1px; }
+.item-title { font-size: 16.5px; }
+.tick { width: 23px; height: 23px; border-width: 1.6px; }
+.done-section summary { text-transform: none; letter-spacing: -0.01em; font-size: 15px; font-weight: 600; }
+.badge.counter { background: var(--card-2); border: 1px solid var(--edge); }
+
+/* ----- big numbers ----- */
+.streak-num, .weight-now, .water-num, .total-num, .gbar-pct, .event-num, .w-big, .stat b, .wk-num {
+  font-family: var(--display); letter-spacing: -0.035em; font-variant-numeric: tabular-nums;
+}
+.streak { padding: 16px 18px; gap: 4px; }
+.streak-num { font-size: 28px; font-weight: 700; }
+.total-tile { padding: 12px 14px; }
+.total-num { font-weight: 700; }
+.weight-now { font-size: 34px; font-weight: 700; }
+.water-num { font-size: 30px; font-weight: 700; }
+
+/* ----- gym widgets ----- */
+.widgets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 4px 0 6px; }
+.widget {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; font-weight: 400;
+  padding: 16px 18px; min-height: 128px; color: var(--text); position: relative;
+}
+.widget.wide { grid-column: 1 / -1; min-height: 0; }
+.w-label { font-size: 15px; font-weight: 600; }
+.w-big { font-size: clamp(34px, 10vw, 46px); font-weight: 700; line-height: 1.05; margin-top: auto; }
+.w-big small { font-size: 18px; font-weight: 600; color: var(--muted); letter-spacing: -0.01em; }
+.w-sub { font-size: 13px; color: var(--muted); }
+.act-head { display: flex; justify-content: space-between; align-items: baseline; width: 100%; gap: 10px; flex-wrap: wrap; }
+.adots { display: grid; grid-template-columns: repeat(7, 1fr); gap: 9px 0; width: 100%; margin-top: 14px; justify-items: center; }
+.adow { font-size: 11px; color: var(--muted); font-weight: 600; }
+.adot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); opacity: .55; }
+.adot.on { background: var(--text); opacity: 1; box-shadow: 0 0 10px color-mix(in srgb, var(--text) 45%, transparent); }
+.adot.today { outline: 1.5px solid var(--accent); outline-offset: 3px; }
+.adot.future { opacity: .18; }
+.rest-widget { flex-direction: row; align-items: center; gap: 14px; padding: 14px 18px; }
+.rest-play { flex: 0 0 44px; height: 44px; border-radius: 50%; background: #30d158; position: relative; }
+.rest-play::after { content: ''; position: absolute; left: 17px; top: 13px; border: 9px solid transparent; border-left: 13px solid #062b12; border-right: 0; }
+.rw-text { display: flex; flex-direction: column; }
+.rw-text strong { font-size: 17px; }
+.ring { width: 46px; height: 46px; }
+.ring-track { fill: none; stroke: var(--card-2); stroke-width: 3.5; }
+.ring-arc { fill: none; stroke: var(--text); stroke-width: 3.5; stroke-linecap: round; transition: stroke-dasharray .4s; }
+.ex-tile.done .ring-arc { stroke: var(--ok); }
+.ring-text { font-size: 18px; fill: var(--text); }
+.ex-tile { padding: 14px 16px; min-height: 112px; }
+.ex-name { font-size: 16.5px; letter-spacing: -0.015em; }
+
+/* ----- goals & bars ----- */
+.progress, .gbar { background: var(--card-2); }
+.goal-countdown { background: var(--card-2); border: 1px solid var(--edge); }
+.gbar-name { font-size: 18px; letter-spacing: -0.02em; }
+
+/* ----- habits: dot matrix ----- */
+.habit-card { padding: 14px 16px 16px; }
+.hgrid { gap: 8px 2px; margin-top: 14px; }
+.hcell { aspect-ratio: auto; height: 22px; background: transparent !important; border: 0 !important; position: relative; border-radius: 0; }
+.hcell::after {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 9px; height: 9px; border-radius: 50%;
+  transform: translate(-50%, -50%); background: var(--faint); opacity: .6; transition: all .15s;
+}
+.hcell.on::after { background: var(--ok); opacity: 1; width: 11px; height: 11px; box-shadow: 0 0 10px color-mix(in srgb, var(--ok) 55%, transparent); }
+.hcell.today::after { outline: 1.5px solid var(--text); outline-offset: 3px; }
+.hcell.future::after { opacity: .18; }
+.hcell.today { box-shadow: none; }
+
+/* ----- sleep chart ----- */
+.sl-chart-card { padding: 12px 10px 4px; color: #5ac8fa; }
+.sl-chart { width: 100%; height: auto; display: block; }
+.sl-grid { stroke: var(--edge); stroke-width: 1; }
+.sl-axis { fill: var(--muted); font-size: 11px; font-family: inherit; }
+.sl-axis.sel { fill: var(--text); font-weight: 700; }
+.sl-line { fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; }
+.sl-pt { fill: currentColor; stroke: var(--surface); stroke-width: 2; }
+.sl-pt.sel { stroke: var(--text); stroke-width: 2.5; }
+@media (prefers-color-scheme: dark) { .sl-pt { stroke: #161618; } }
+
+/* ----- events ----- */
+.event-card { padding: 12px 16px 12px 12px; }
+.event-count { background: var(--card-2); border: 1px solid var(--edge); border-radius: 14px; }
+.event-num { font-size: 26px; font-weight: 700; }
+
+/* ----- calendar ----- */
+.cal { border-top-color: var(--edge); }
+.cal-modes { background: var(--card-2); }
+
+/* ----- settings, sheets ----- */
+.settings-group { border: 1px solid var(--edge); }
+.toast { border: 1px solid rgba(255, 255, 255, 0.08); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); }
+:root { --yellow: #f5b800; }
+@media (prefers-color-scheme: dark) { :root { --yellow: #ffd60a; } }

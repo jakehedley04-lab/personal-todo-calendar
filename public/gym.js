@@ -104,9 +104,6 @@
       el('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Next day', disabled: isToday, onclick: () => { G.date = addDays(d.date, 1); show(); } }, '›'),
       isToday ? null : el('button', { type: 'button', class: 'link-btn', onclick: () => { G.date = null; show(); } }, 'Today'));
 
-    const timerBtn = el('button', { type: 'button', class: 'rest-launch', onclick: () => RestTimer.open() },
-      el('span', { 'aria-hidden': 'true', text: '⏱️' }), ' Rest timer');
-
     // Today's workout so far
     const done = d.exercises.filter((e) => e.sets.length);
     const workout = done.length
@@ -130,7 +127,7 @@
       const exs = w.exercise_ids.map((x) => d.exercises.find((e) => e.id === x)).filter(Boolean);
       const doneN = exs.filter((e) => e.sets.length).length;
       return el('button', { type: 'button', class: 'ex-tile workout' + (doneN && doneN === exs.length ? ' done' : ''), onclick: () => openWorkout(w.id) },
-        el('span', { class: 'ex-icon', 'aria-hidden': 'true', text: w.emoji }),
+        ring(doneN, exs.length, w.emoji),
         el('span', { class: 'ex-name', text: w.name }),
         el('span', { class: 'ex-sub', text: doneN ? `✓ ${doneN} of ${exs.length} done` : `${exs.length} exercise${exs.length === 1 ? '' : 's'}` }));
     });
@@ -140,14 +137,75 @@
       d.workouts.length ? null : el('p', { class: 'hint', text: 'Build a day like "Leg day" from your exercises. Then tap it at the gym and just fill in the numbers.' }),
       el('div', { class: 'ex-grid' }, wTiles)];
 
-    const parts = [dateBar, timerBtn, ...workouts];
-    if (window.GymExtras) parts.push(...window.GymExtras.sections(G, { fmtW, fmtNum, toUnit, fromUnit, unit, show }));
+    const helpers = { fmtW, fmtNum, toUnit, fromUnit, unit, show };
+    const parts = [dateBar, widgets(d, helpers), ...workouts];
     parts.push(
       el('h3', { class: 'group-head', text: isToday ? "Today's workout" : 'Workout' }), workout,
       el('h3', { class: 'group-head', text: 'Exercises' }),
       d.exercises.length ? null : el('p', { class: 'hint', text: 'No exercises yet. Tap ＋ to add your first one, e.g. "Incline bench press".' }),
       el('div', { class: 'ex-grid' }, tiles));
+    if (window.GymExtras) parts.push(...window.GymExtras.sections(G, helpers));
     page.replaceChildren(...parts.filter(Boolean));
+  }
+
+  // ---------- widgets at the top of the Gym page ----------
+  const NS = 'http://www.w3.org/2000/svg';
+  function svgEl(tag, attrs) {
+    const e = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+    return e;
+  }
+  /** A progress ring (done of total) with an emoji or number in the middle. */
+  function ring(done, total, inner) {
+    const r = 19;
+    const c = 2 * Math.PI * r;
+    const svg = svgEl('svg', { viewBox: '0 0 48 48', class: 'ring', 'aria-hidden': 'true' });
+    svg.append(svgEl('circle', { cx: 24, cy: 24, r, class: 'ring-track' }));
+    const arc = svgEl('circle', { cx: 24, cy: 24, r, class: 'ring-arc', 'stroke-dasharray': `${total ? (done / total) * c : 0} ${c}`, transform: 'rotate(-90 24 24)' });
+    svg.append(arc);
+    const t = svgEl('text', { x: 24, y: 25, 'text-anchor': 'middle', 'dominant-baseline': 'middle', class: 'ring-text' });
+    t.textContent = inner;
+    svg.append(t);
+    return svg;
+  }
+
+  function widgets(d, h) {
+    const s = d.summary;
+    const lw = d.weights[0];
+    const daysAgo = lw ? Math.round((new Date(d.today + 'T00:00:00Z') - new Date(lw.date + 'T00:00:00Z')) / 86400000) : null;
+    const weighed = !lw ? 'Tap to log' : daysAgo === 0 ? 'Weighed today' : daysAgo === 1 ? 'Weighed yesterday' : `Weighed ${daysAgo} days ago`;
+    const vol = Math.round(toUnit(s.volume_7d_kg));
+
+    // Training days: 5 weeks of dots, Monday to Sunday
+    const trained = new Set(s.trained);
+    const mon = (() => { const x = new Date(d.today + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() - ((x.getUTCDay() + 6) % 7) - 28); return x; })();
+    const dots = [];
+    for (let i = 0; i < 35; i++) {
+      const x = new Date(mon); x.setUTCDate(mon.getUTCDate() + i);
+      const iso = x.toISOString().slice(0, 10);
+      dots.push(el('span', { class: 'adot' + (trained.has(iso) ? ' on' : '') + (iso === d.today ? ' today' : '') + (iso > d.today ? ' future' : '') }));
+    }
+    const thisWeek = s.trained.filter((x) => x >= addDays(d.today, -((new Date(d.today + 'T00:00:00Z').getUTCDay() + 6) % 7))).length;
+
+    return el('div', { class: 'widgets' },
+      el('button', { type: 'button', class: 'widget', onclick: () => window.GymExtras.openWeight(G, h) },
+        el('span', { class: 'w-label', text: 'Body weight' }),
+        el('span', { class: 'w-big' }, lw ? fmtNum(toUnit(lw.weight_kg)) : '–', el('small', { text: ` ${unit()}` })),
+        el('span', { class: 'w-sub', text: weighed })),
+      el('div', { class: 'widget' },
+        el('span', { class: 'w-label', text: 'Volume lifted' }),
+        el('span', { class: 'w-big' }, vol.toLocaleString('en-GB'), el('small', { text: ` ${unit()}` })),
+        el('span', { class: 'w-sub', text: `Last 7 days · ${s.days_7d} session${s.days_7d === 1 ? '' : 's'}` })),
+      el('div', { class: 'widget wide activity' },
+        el('div', { class: 'act-head' },
+          el('span', { class: 'w-label', text: 'Training days' }),
+          el('span', { class: 'w-sub', text: `${thisWeek} this week · ${s.trained.length} in 5 weeks` })),
+        el('div', { class: 'adots', role: 'img', 'aria-label': `${s.trained.length} training days in the last 5 weeks` },
+          ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((x) => el('span', { class: 'adow', text: x })), dots)),
+      el('button', { type: 'button', class: 'widget wide rest-widget', onclick: () => RestTimer.open() },
+        el('span', { class: 'rest-play', 'aria-hidden': 'true' }),
+        el('span', { class: 'rw-text' }, el('strong', { text: 'Rest timer' }),
+          el('span', { class: 'w-sub', text: `${fmtTime(Number(state.settings.rest_seconds) || 90)} rest · tap when your set is done` }))));
   }
 
   // ---------- sheets (bottom pop-ups) ----------

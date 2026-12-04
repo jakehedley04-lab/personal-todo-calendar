@@ -1,7 +1,7 @@
 // Gym tracker: exercises, logged sets, personal bests, body weight and goals.
 // All weights are stored in kilograms; the browser converts to pounds if you choose lb.
 const { ValidationError } = require('./errors');
-const { isValidISO } = require('./dates');
+const { isValidISO, addDays } = require('./dates');
 
 // weights   = barbell / machine / cable: weight x reps
 // dumbbell  = weight is per dumbbell (or per arm); sets can be both arms, left or right
@@ -355,6 +355,29 @@ function createGymStore(db, { now = () => Date.now() } = {}) {
     return db.prepare('DELETE FROM fitness_goals WHERE id = ?').run(id).changes > 0;
   }
 
+  // ---------- summary widgets ----------
+  /** Weight moved in the last 7 days (weight x reps; both-arm dumbbell sets count twice),
+   *  number of training days, and which of the last 35 days you trained. */
+  function summary(date) {
+    const from7 = addDays(date, -6);
+    const rows = db.prepare(
+      `SELECT s.date, s.weight_kg, s.reps, s.side, e.kind FROM workout_sets s JOIN exercises e ON e.id = s.exercise_id
+       WHERE s.date >= ? AND s.date <= ?`
+    ).all(from7, date);
+    let volume = 0;
+    for (const r of rows) {
+      if (r.weight_kg == null || r.reps == null) continue;
+      volume += r.weight_kg * r.reps * (r.kind === 'dumbbell' && !r.side ? 2 : 1);
+    }
+    const trained = db.prepare('SELECT DISTINCT date FROM workout_sets WHERE date >= ? AND date <= ? ORDER BY date')
+      .all(addDays(date, -34), date).map((r) => r.date);
+    return {
+      volume_7d_kg: Math.round(volume * 10) / 10,
+      days_7d: new Set(rows.map((r) => r.date)).size,
+      trained,
+    };
+  }
+
   // ---------- workouts (a named list of exercises, e.g. Leg day) ----------
   const WORKOUT_EMOJIS = ['🏋️', '🦵', '💪', '🫁', '🔥', '🏃', '🧘', '⚡', '🍑', '🤸', '🚴', '🏊'];
 
@@ -413,7 +436,7 @@ function createGymStore(db, { now = () => Date.now() } = {}) {
   }
 
   return {
-    workouts, createWorkout, updateWorkout, removeWorkout, WORKOUT_EMOJIS,
+    summary, workouts, createWorkout, updateWorkout, removeWorkout, WORKOUT_EMOJIS,
     exercises, getExercise, createExercise, updateExercise, removeExercise,
     setsFor, lastSession, best, addSets, updateSet, deleteSet, day, month,
     setWeight, deleteWeight, weights, latestWeight,

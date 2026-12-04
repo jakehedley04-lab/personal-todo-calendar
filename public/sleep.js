@@ -90,19 +90,8 @@
         e ? el('button', { type: 'button', class: 'danger', onclick: remove }, 'Delete') : el('span'),
         el('button', { type: 'submit', class: 'primary' }, e ? 'Update' : 'Save')));
 
-    // Last 14 nights as bars (height = hours, colour = how you felt)
-    const maxMin = 11 * 60;
-    const bars = el('div', { class: 'sl-bars', role: 'img', 'aria-label': 'Hours slept over the last 14 nights' },
-      d.recent.map((x) => {
-        const m = x.entry && x.entry.minutes;
-        const bar = el('span', { class: 'sl-bar' + (m == null ? ' empty' : '') });
-        bar.style.height = m == null ? '4%' : `${Math.max(6, Math.min(100, (m / maxMin) * 100))}%`;
-        if (x.entry && x.entry.feeling) bar.style.background = FEEL_COLOUR[x.entry.feeling];
-        return el('div', { class: 'sl-col' + (x.date === d.date ? ' sel' : ''), title: `${short(x.date)}: ${hm(m)}` },
-          el('span', { class: 'sl-val', text: m == null ? '' : String(Math.round(m / 6) / 10) }),
-          el('div', { class: 'sl-track' }, bar),
-          el('span', { class: 'sl-day', text: formatDate(x.date, { weekday: 'narrow' }) }));
-      }));
+    // Last 14 nights as a smooth line (hours), each night's dot coloured by how you felt
+    const bars = sleepChart(d.recent, d.date);
     const st = d.stats;
     const statRow = el('div', { class: 'streaks' },
       el('div', { class: 'streak on water' }, el('span', { class: 'streak-num', text: hm(st.avg_minutes) }), el('span', { class: 'streak-label', text: `average a night (${st.nights} logged this week)` })),
@@ -116,9 +105,80 @@
 
     page.replaceChildren(dateBar, form,
       el('h3', { class: 'group-head', text: 'This week' }), statRow,
-      el('h3', { class: 'group-head', text: 'Last 14 nights (hours)' }), bars,
+      el('h3', { class: 'group-head', text: 'Last 14 nights' }), bars,
       el('p', { class: 'cal-legend' }, FACES.map(([v, f]) => { const s = el('span', { class: 'dot' }); s.style.background = FEEL_COLOUR[v]; return [s, ` ${f} `]; }).flat()),
       el('h3', { class: 'group-head', text: '🌙 Dream journal' }), dreams);
+  }
+
+  // ---------- chart ----------
+  const NS = 'http://www.w3.org/2000/svg';
+  function svgEl(tag, attrs) {
+    const e = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+    return e;
+  }
+  /** Smooth curve through points (Catmull-Rom turned into Bezier curves). */
+  function smooth(pts) {
+    if (pts.length < 2) return '';
+    let dd = `M${pts[0][0]},${pts[0][1]}`;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[i - 1] || pts[i];
+      const p1 = pts[i];
+      const p2 = pts[i + 1];
+      const p3 = pts[i + 2] || p2;
+      const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+      const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+      dd += ` C${c1[0].toFixed(1)},${c1[1].toFixed(1)} ${c2[0].toFixed(1)},${c2[1].toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
+    }
+    return dd;
+  }
+  function sleepChart(recent, selDate) {
+    const W = Math.max(300, Math.min(page.clientWidth || 360, 760));
+    const H = 190;
+    const L = 8;
+    const R = 30;
+    const T = 14;
+    const B = 26;
+    const maxH = 10;
+    const x = (i) => L + (i * (W - L - R)) / (recent.length - 1);
+    const y = (min) => T + (1 - Math.min(min / 60, maxH) / maxH) * (H - T - B);
+    const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, class: 'sl-chart', role: 'img', 'aria-label': 'Hours slept over the last 14 nights' });
+    const defs = svgEl('defs', {});
+    const grad = svgEl('linearGradient', { id: 'slfill', x1: 0, y1: 0, x2: 0, y2: 1 });
+    grad.append(svgEl('stop', { offset: '0%', 'stop-color': 'currentColor', 'stop-opacity': '.32' }),
+      svgEl('stop', { offset: '100%', 'stop-color': 'currentColor', 'stop-opacity': '0' }));
+    defs.append(grad);
+    svg.append(defs);
+    for (const hrs of [2, 4, 6, 8, 10]) {
+      const yy = y(hrs * 60);
+      svg.append(svgEl('line', { x1: L, x2: W - R, y1: yy, y2: yy, class: 'sl-grid' }));
+      const t = svgEl('text', { x: W - R + 8, y: yy + 4, class: 'sl-axis' });
+      t.textContent = `${hrs}h`;
+      svg.append(t);
+    }
+    const pts = [];
+    recent.forEach((n, i) => {
+      if (n.entry && n.entry.minutes != null) pts.push([x(i), y(n.entry.minutes), n]);
+    });
+    if (pts.length >= 2) {
+      const line = smooth(pts);
+      svg.append(svgEl('path', { d: `${line} L${pts[pts.length - 1][0]},${H - B} L${pts[0][0]},${H - B} Z`, fill: 'url(#slfill)', class: 'sl-area' }));
+      svg.append(svgEl('path', { d: line, class: 'sl-line' }));
+    }
+    for (const [px, py, n] of pts) {
+      const c = svgEl('circle', { cx: px, cy: py, r: n.date === selDate ? 7 : 4.5, class: 'sl-pt' + (n.date === selDate ? ' sel' : '') });
+      if (n.entry.feeling) c.style.fill = FEEL_COLOUR[n.entry.feeling]; // CSSOM, allowed by the page's security policy
+      svg.append(c);
+    }
+    recent.forEach((n, i) => {
+      const t = svgEl('text', { x: x(i), y: H - 6, 'text-anchor': 'middle', class: 'sl-axis' + (n.date === selDate ? ' sel' : '') });
+      t.textContent = formatDate(n.date, { weekday: 'narrow' });
+      svg.append(t);
+    });
+    const box = el('div', { class: 'sl-chart-card' });
+    if (!pts.length) box.append(el('p', { class: 'nothing', text: 'Log a few nights to see your chart.' }));
+    box.append(svg);
+    return box;
   }
 
   window.App.registerPage('sleep', { element: page, show, setDate: (dt) => { Z.date = dt; } });

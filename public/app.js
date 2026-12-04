@@ -92,7 +92,7 @@
       document.querySelectorAll('.tabs [role=tab]').forEach((t) =>
         t.setAttribute('aria-selected', String(t === tab)));
       tab.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
-      resetAdd(); // close the add options and go back to a Today task
+      resetAdd(); // changing tab closes the options and goes back to a Tomorrow task
       load();
     });
   });
@@ -870,11 +870,12 @@
     $('add-adjust').classList.toggle('on', show);
     updateSummary();
   }
-  /** Back to the default: a one-off task for today, options closed. */
+  /** Back to the default: a one-off task for TOMORROW, options closed.
+   *  Only happens when you change tab or page (or refresh); otherwise your choices stick. */
   function resetAdd() {
     showOptions(false);
     setType('specific');
-    setWhen('today');
+    setWhen('tomorrow');
     $('add-remind').value = '';
     addRoutineEditor.reset();
     updateSummary();
@@ -895,7 +896,8 @@
   $('add-adjust').addEventListener('click', () => showOptions(addOptions.classList.contains('hidden')));
   $('add-cancel').addEventListener('click', () => {
     titleInput.value = '';
-    resetAdd();
+    showOptions(false); // your chosen options stay until you change tab
+    updateSummary();
     titleInput.blur();
   });
   // Tapping anywhere else on the page closes the options (pop-ups like the date wheel don't count).
@@ -903,7 +905,7 @@
   document.addEventListener('click', (e) => {
     if (addOptions.classList.contains('hidden')) return;
     if (e.target.closest('#add-form') || e.target.closest('dialog')) return;
-    resetAdd();
+    showOptions(false); // just close; the choices stay
   });
 
   function setType(type) {
@@ -951,7 +953,7 @@
       });
       // Clear the box for the next task (unless you've already started typing one).
       if (titleInput.value.trim() === title) titleInput.value = '';
-      resetAdd(); // back to a Today task
+      updateSummary(); // keep the same options for the next task
       titleInput.focus();
       const shownDate = state.view === 'today' ? state.today : state.view === 'tomorrow' ? state.tomorrow : null;
       if (item.date !== shownDate) {
@@ -1058,7 +1060,7 @@
       const { rule, remind_days_before } = addRoutineEditor.get();
       const res = await send('POST', '/api/tasks', { type: 'routine', title, rule, remind_days_before });
       if (titleInput.value.trim() === title) titleInput.value = '';
-      resetAdd();
+      updateSummary();
       titleInput.focus();
       toast(`Routine added: ${res.rule_text}`);
       load();
@@ -1350,7 +1352,7 @@
   // ---------- settings ----------
   const settingsDialog = $('settings-dialog');
   $('settings-btn').addEventListener('click', () => {
-    resetAdd();
+    showOptions(false);
     $('set-eod').value = state.settings.end_of_day_time || '21:00';
     $('set-yearly').value = String(state.settings.yearly_remind_default || 0);
     $('set-unit').value = state.settings.weight_unit || 'kg';
@@ -1451,7 +1453,7 @@
     if (document.visibilityState === 'visible' && !document.querySelector('dialog[open]')) { load(); checkPrompts(); }
   });
 
-  setWhen('today');
+  setWhen('tomorrow'); // new tasks go on tomorrow unless you change it
   api('/api/settings').then((r) => {
     state.settings = r.settings;
     refreshEmojis();

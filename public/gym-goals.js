@@ -270,5 +270,5 @@
     setTimeout(() => target.focus(), 60);
   }
 
-  window.GymExtras = { sections, goalColour };
+  window.GymExtras = { sections, goalColour, openWeight };
 })();

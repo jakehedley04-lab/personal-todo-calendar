@@ -177,3 +177,17 @@ test('workouts: a named, ordered list of exercises', () => {
   assert.deepEqual(gym.workouts(), []);
   assert.equal(gym.exercises().length, 2); // exercises themselves stay
 });
+
+test('summary: volume over the last 7 days and training days', () => {
+  const b = gym.createExercise({ name: 'Bench', kind: 'weights' });
+  const c = gym.createExercise({ name: 'Curl', kind: 'dumbbell', separate_arms: true });
+  const p = gym.createExercise({ name: 'Plank', kind: 'timed' });
+  gym.addSets(b.id, '2026-12-04', [{ weight_kg: 60, reps: 10 }, { weight_kg: 60, reps: 8 }]); // 1080
+  gym.addSets(c.id, '2026-12-02', [{ weight_kg: 10, reps: 10 }, { weight_kg: 10, reps: 10, side: 'left' }]); // 200 + 100
+  gym.addSets(p.id, '2026-12-01', [{ duration_sec: 60 }]); // no weight
+  gym.addSets(b.id, '2026-11-20', [{ weight_kg: 50, reps: 10 }]); // too old for the 7 days
+  const s = gym.summary('2026-12-04');
+  assert.equal(s.volume_7d_kg, 1380);
+  assert.equal(s.days_7d, 3);
+  assert.deepEqual(s.trained, ['2026-11-20', '2026-12-01', '2026-12-02', '2026-12-04']);
+});
