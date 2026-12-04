@@ -80,6 +80,46 @@ const MIGRATIONS = [
     PRIMARY KEY (date, prompt_type)
   );
   `,
+  // 6: gym tracker - exercises, logged sets, body weight, goals. Weights are stored in kg.
+  `
+  CREATE TABLE exercises (
+    id            INTEGER PRIMARY KEY,
+    name          TEXT NOT NULL,
+    kind          TEXT NOT NULL CHECK (kind IN ('weights', 'dumbbell', 'bodyweight', 'cardio', 'timed')),
+    separate_arms INTEGER NOT NULL DEFAULT 0,   -- dumbbells: log left and right arm separately
+    position      INTEGER NOT NULL DEFAULT 0,
+    created_at    TEXT NOT NULL
+  );
+  CREATE TABLE workout_sets (
+    id           INTEGER PRIMARY KEY,
+    exercise_id  INTEGER NOT NULL REFERENCES exercises(id) ON DELETE CASCADE,
+    date         TEXT NOT NULL,
+    set_no       INTEGER NOT NULL,
+    weight_kg    REAL,      -- per dumbbell / per arm for dumbbells; added weight for bodyweight
+    reps         INTEGER,
+    duration_sec INTEGER,   -- cardio and timed holds
+    distance_km  REAL,
+    speed        REAL,
+    incline      REAL,
+    calories     INTEGER,
+    side         TEXT,      -- dumbbells: 'left' / 'right' / NULL = both
+    created_at   TEXT NOT NULL
+  );
+  CREATE INDEX workout_sets_date ON workout_sets(date);
+  CREATE INDEX workout_sets_exercise ON workout_sets(exercise_id, date);
+  CREATE TABLE body_weights (
+    date      TEXT PRIMARY KEY,
+    weight_kg REAL NOT NULL
+  );
+  CREATE TABLE fitness_goals (
+    id           INTEGER PRIMARY KEY,
+    kind         TEXT NOT NULL CHECK (kind IN ('body_weight', 'exercise')),
+    exercise_id  INTEGER REFERENCES exercises(id) ON DELETE CASCADE,
+    start_value  REAL NOT NULL,
+    target_value REAL NOT NULL,
+    created_at   TEXT NOT NULL
+  );
+  `,
 ];
 
 function openDb(dbPath) {

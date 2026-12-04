@@ -18,14 +18,23 @@
 <body>
   <main class="wrap">
     <header class="topbar">
+      <div class="toolbar">
+        <nav class="tool-group" aria-label="Trackers">
+          <a href="#gym" class="circle-btn" id="nav-gym" aria-label="Gym tracker" title="Gym tracker"><span aria-hidden="true">🏋️</span></a>
+        </nav>
+        <div class="tool-group">
+          <button type="button" id="settings-btn" class="icon-btn" aria-label="Settings">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm7.4-2.5.1-1-.1-1 2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3.3h-4L10.6 6a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L6.5 11l-.1 1 .1 1-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1l.4 2.6h4l.4-2.6c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5-2.1-1.6Z"/></svg>
+          </button>
+        </div>
+      </div>
       <div class="title-block">
         <p class="eyebrow" id="eyebrow">&nbsp;</p>
         <h1 id="page-title">Today</h1>
       </div>
-      <button type="button" id="settings-btn" class="icon-btn" aria-label="Settings">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm7.4-2.5.1-1-.1-1 2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3.3h-4L10.6 6a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L6.5 11l-.1 1 .1 1-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1l.4 2.6h4l.4-2.6c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5-2.1-1.6Z"/></svg>
-      </button>
     </header>
+
+    <div id="page-home">
 
     <!-- Add a task -->
     <form id="add-form" class="add-card" autocomplete="off">
@@ -100,6 +109,10 @@
     </nav>
 
     <section id="view" aria-live="polite"></section>
+    </div>
+
+    <!-- Gym tracker page (#gym) -->
+    <section id="page-gym" hidden></section>
   </main>
 
   <!-- Edit a task -->
@@ -178,6 +191,32 @@
       </label>
     </div>
     <p class="hint">After the end-of-day time, opening the app offers to move today's unfinished tasks to tomorrow. The early reminder is the default for new birthdays, anniversaries and other yearly dates (you can still change each one).</p>
+
+    <h3 class="group-head">Gym</h3>
+    <div class="settings-group">
+      <label class="setting-row" for="set-unit">
+        <span>Weights in</span>
+        <select id="set-unit">
+          <option value="kg">kg</option>
+          <option value="lb">lb</option>
+        </select>
+      </label>
+      <label class="setting-row" for="set-rest">
+        <span>Rest timer</span>
+        <select id="set-rest">
+          <option value="30">30 seconds</option>
+          <option value="45">45 seconds</option>
+          <option value="60">1 minute</option>
+          <option value="75">1 min 15</option>
+          <option value="90">1 min 30</option>
+          <option value="120">2 minutes</option>
+          <option value="150">2 min 30</option>
+          <option value="180">3 minutes</option>
+          <option value="240">4 minutes</option>
+          <option value="300">5 minutes</option>
+        </select>
+      </label>
+    </div>
 
     <h3 class="group-head">Routines</h3>
     <button type="button" id="routines-btn" class="block settings-btn">All routines</button>
@@ -290,5 +329,6 @@
   <script src="/wheel.js"></script>
   <script src="/routine-editor.js"></script>
   <script src="/app.js"></script>
+  <script src="/gym.js"></script>
 </body>
 </html>

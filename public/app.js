@@ -63,6 +63,7 @@
 
   // ---------- state ----------
   const state = {
+    page: 'home',     // 'home' or a tracker page such as 'gym' (from the address, e.g. #gym)
     view: 'today',
     today: null,      // set from the server
     tomorrow: null,
@@ -101,12 +102,13 @@
     today: 'Today', tomorrow: 'Tomorrow', coming: 'Coming Up', week: 'This Week', month: 'This Month', goals: 'Goals',
   };
   function setHeader(eyebrow, title) {
-    $('page-title').textContent = title || TITLES[state.view];
+    $('page-title').textContent = title || TITLES[state.view] || '';
     $('eyebrow').textContent = eyebrow || '\u00a0';
   }
 
   let loadSeq = 0;
   async function load() {
+    if (state.page !== 'home') return refreshPage();
     const seq = ++loadSeq;
     const view = state.view;
     const box = $('view');
@@ -1072,6 +1074,8 @@
   $('settings-btn').addEventListener('click', () => {
     $('set-eod').value = state.settings.end_of_day_time || '21:00';
     $('set-yearly').value = String(state.settings.yearly_remind_default || 0);
+    $('set-unit').value = state.settings.weight_unit || 'kg';
+    $('set-rest').value = String(state.settings.rest_seconds || 90);
     settingsDialog.showModal();
     api('/api/backup/status').then((b) => {
       const latest = b.backups[0];
@@ -1086,12 +1090,15 @@
       state.settings = r.settings;
       addRoutineEditor.reset();
       toast('Saved');
+      return r;
     } catch (err) {
       toast(err.message);
     }
   }
   $('set-eod').addEventListener('change', (e) => { if (e.target.value) saveSetting({ end_of_day_time: e.target.value }); });
   $('set-yearly').addEventListener('change', (e) => saveSetting({ yearly_remind_default: Number(e.target.value) }));
+  $('set-unit').addEventListener('change', (e) => saveSetting({ weight_unit: e.target.value }).then(() => refreshPage()));
+  $('set-rest').addEventListener('change', (e) => saveSetting({ rest_seconds: Number(e.target.value) }));
   $('settings-close').addEventListener('click', () => settingsDialog.close());
 
   api('/api/me').then((me) => { $('who').textContent = me.username; }).catch(() => {});
@@ -1118,6 +1125,39 @@
     }
   });
 
+  // ---------- pages (home, gym, ...) ----------
+  // Tracker pages register themselves on window.App.pages; the address (#gym) picks the page.
+  const pages = {};
+  function refreshPage() {
+    const p = pages[state.page];
+    return p ? Promise.resolve(p.show()) : Promise.resolve();
+  }
+  function route() {
+    const want = location.hash.replace('#', '');
+    state.page = pages[want] ? want : 'home';
+    $('page-home').hidden = state.page !== 'home';
+    for (const [name, p] of Object.entries(pages)) {
+      p.element.hidden = name !== state.page;
+      const btn = $(`nav-${name}`);
+      if (btn) {
+        btn.classList.toggle('active', name === state.page);
+        // Tapping the active tracker's button takes you back home.
+        btn.setAttribute('href', name === state.page ? '#' : `#${name}`);
+        btn.setAttribute('aria-current', name === state.page ? 'page' : 'false');
+      }
+    }
+    window.scrollTo(0, 0);
+    return state.page === 'home' ? load() : refreshPage();
+  }
+  window.addEventListener('hashchange', route);
+
+  // Shared helpers for the tracker pages (gym.js etc.).
+  window.App = {
+    api, send, el, formatDate, shortDate, toast, state, setHeader, onLongPress,
+    registerPage(name, page) { pages[name] = page; },
+    route, today: () => state.today,
+  };
+
   // ---------- start ----------
   // Refresh when you come back to the tab (e.g. reopening the phone the next morning).
   document.addEventListener('visibilitychange', () => {
@@ -1129,6 +1169,15 @@
     state.settings = r.settings;
     refreshEmojis();
     addRoutineEditor.reset();
+    if (state.page !== 'home') refreshPage(); // e.g. kg/lb on the gym page
   }).catch(() => {});
-  load().then(() => { addRoutineEditor.reset(); checkPrompts(); }); // start date defaults to today
+  // Pages register after this script runs, so route once everything has loaded.
+  window.addEventListener('load', () => {
+    Promise.resolve(route()).then(() => {
+      if (!state.today) return api('/api/views/today').then((d) => { state.today = d.today; state.tomorrow = d.tomorrow; });
+    }).catch(() => {}).then(() => {
+      addRoutineEditor.reset(); // start date defaults to today
+      checkPrompts();
+    });
+  });
 })();

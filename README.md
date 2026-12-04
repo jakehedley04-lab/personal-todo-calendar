@@ -2,7 +2,7 @@
 
 A personal, single-user to-do list and calendar. It runs on your Windows PC and you use it from your phone's browser, from anywhere, via Tailscale.
 
-**Build progress: all 7 stages done ✅**
+**Build progress**
 
 | Stage | What | Status |
 |---|---|---|
@@ -13,6 +13,10 @@ A personal, single-user to-do list and calendar. It runs on your Windows PC and 
 | 5 | Goals | ✅ Done |
 | 6 | Evening/morning prompts, settings | ✅ Done |
 | 7 | Auto-start on boot, Tailscale guide, backups | ✅ Done |
+| 8 | Gym tracker: exercises, sets, personal bests, kg/lb, rest timer | ✅ Done |
+| 9 | Body weight & goal progress bars | ⏳ Next |
+| 10 | Diet tracker: foods & macros, water, streaks | |
+| 11 | Quick notes & calendar modes (All / Gym / Diet / Notes) | |
 
 **Contents:** [First-time setup](#part-1-first-time-setup) · [Always on, from your phone](#part-2-always-on-from-your-phone) · [Backups](#backups) · [Updating](#updating-the-app) · [Troubleshooting](#troubleshooting) · [Feature guide](#feature-guide)
 
@@ -197,6 +201,23 @@ Tip for testing the evening prompt now: set the end-of-day time to a few minutes
    - You can change an item's kind later in its edit screen.
 
 ---
+
+## Gym tracker 🏋️
+
+Tap the 🏋️ circle at the top left (tap it again to go back).
+
+1. **Add exercises**: your list starts empty. Tap **＋ Add exercise**, give it a name and pick a type:
+   - **Weights** (barbell, machine, cable such as rope pulls): weight × reps.
+   - **Dumbbells**: weight *per dumbbell*. Switch on **Log each arm separately** to enter left and right reps.
+   - **Bodyweight** (pull-ups, dips): reps, plus optional added weight.
+   - **Cardio** (treadmill, bike, rower): minutes, distance, speed, incline, calories (fill in what you know).
+   - **Timed hold** (plank): seconds.
+2. **Log it**: tap an exercise, enter the numbers, choose how many sets with − / +, and tap **Add**. It fills in what you did last time, so usually you just tap Add.
+3. You'll see **Last time** (e.g. "55 kg × 10, 9") and your **🏆 Best**. Beat it and you get a "New personal best!" message.
+4. Tap ✕ on a set to remove it. **Edit** renames an exercise (or deletes it with its history).
+5. **‹ ›** at the top lets you log a workout for an earlier day.
+6. **⏱️ Rest timer**: green **GO** while you do the set. Tap anywhere when you finish and it turns blue and counts down your rest (−15s / +15s / Skip). When it hits zero it beeps and goes green again. The screen stays on while it's open.
+7. **⚙ Settings → Gym**: kg or lb, and the rest time.
 
 ## Useful commands
 Run these in a Command Prompt opened in the app folder (in File Explorer, click the address bar, type `cmd`, press Enter):

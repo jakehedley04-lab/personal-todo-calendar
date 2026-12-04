@@ -9,6 +9,8 @@ const os = require('node:os');
 const fs = require('node:fs');
 const config = require('./config');
 const { createBackups } = require('./backup');
+const { createGymStore } = require('./gym');
+const { gymRouter } = require('./routes/gym');
 const { todayISO } = require('./dates');
 
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
@@ -24,6 +26,7 @@ function createApp(db, opts = {}) {
   const auth = opts.auth || createAuth(db, { now });
   const settings = createSettings(db);
   const store = createTaskStore(db, { now, settings });
+  const gym = createGymStore(db, { now });
   const backups = opts.backups || createBackups(db, { dir: config.BACKUP_DIR, keep: config.BACKUP_KEEP });
   const app = express();
   app.disable('x-powered-by');
@@ -139,6 +142,7 @@ function createApp(db, opts = {}) {
   });
 
   app.use('/api', tasksRouter({ store, settings, now }));
+  app.use('/api/gym', gymRouter({ gym, now }));
 
   // ---------- backups ----------
   app.get('/api/backup/status', (req, res) => {

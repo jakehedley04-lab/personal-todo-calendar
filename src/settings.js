@@ -3,6 +3,8 @@ const DEFAULTS = {
   end_of_day_time: '21:00',   // evening "move to tomorrow?" prompt (Stage 6)
   yearly_remind_default: 7,   // days before a yearly routine to show it in Coming Up
   category_emojis: '{}',      // your own emoji for each kind, e.g. {"birthday":"🥳"}
+  weight_unit: 'kg',          // gym: 'kg' or 'lb' (stored as kg either way)
+  rest_seconds: 90,           // gym rest timer
 };
 
 const EMOJI_KINDS = ['birthday', 'anniversary', 'holiday', 'concert', 'event', 'task'];
@@ -52,6 +54,15 @@ function cleanSettings(b) {
     const n = Number(b.yearly_remind_default || 0);
     if (![0, 1, 3, 7, 14].includes(n)) bad('Reminder must be none, 1, 3, 7 or 14 days.');
     out.yearly_remind_default = n;
+  }
+  if ('weight_unit' in b) {
+    if (b.weight_unit !== 'kg' && b.weight_unit !== 'lb') bad('Units must be kg or lb.');
+    out.weight_unit = b.weight_unit;
+  }
+  if ('rest_seconds' in b) {
+    const n = Number(b.rest_seconds);
+    if (!Number.isInteger(n) || n < 10 || n > 900) bad('Rest time must be between 10 seconds and 15 minutes.');
+    out.rest_seconds = n;
   }
   if ('category_emojis' in b) out.category_emojis = JSON.stringify(cleanEmojis(b.category_emojis));
   return out;
