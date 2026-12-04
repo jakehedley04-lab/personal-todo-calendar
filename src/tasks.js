@@ -273,7 +273,13 @@ function createTaskStore(db, { now = () => Date.now(), settings } = {}) {
     }
     if ('due_date' in fields) {
       if (task.type !== 'specific' && task.type !== 'step') throw new ValidationError('This item has no due date.');
-      sets.push('due_date = ?'); vals.push(cleanDate(fields.due_date, 'due date'));
+      // Goal steps don't need a date; one-off tasks do.
+      const d = task.type === 'step' && !fields.due_date ? null : cleanDate(fields.due_date, 'due date');
+      sets.push('due_date = ?'); vals.push(d);
+    }
+    if ('deadline' in fields) {
+      if (task.type !== 'goal') throw new ValidationError('Only goals have a deadline.');
+      sets.push('deadline = ?'); vals.push(fields.deadline ? cleanDate(fields.deadline, 'deadline') : null);
     }
     transaction(() => {
       if (sets.length) db.prepare(`UPDATE tasks SET ${sets.join(', ')} WHERE id = ?`).run(...vals, id);
@@ -296,6 +302,69 @@ function createTaskStore(db, { now = () => Date.now(), settings } = {}) {
     return get(id);
   }
 
+  // ---------- goals and their steps ----------
+
+  /** A goal, optionally with steps: [{ title, due_date }]. */
+  function createGoal({ title, deadline, notes, remind_days_before, steps }) {
+    const t = cleanTitle(title);
+    const d = deadline ? cleanDate(deadline, 'deadline') : null;
+    const n = cleanNotes(notes);
+    const remind = d ? cleanRemind(remind_days_before) : null;
+    if (steps !== undefined && !Array.isArray(steps)) throw new ValidationError('Steps must be a list.');
+    if (steps && steps.length > 100) throw new ValidationError('That\'s a lot of steps! 100 at most.');
+    return transaction(() => {
+      const r = db.prepare(
+        `INSERT INTO tasks (type, title, deadline, remind_days_before, notes, created_at) VALUES ('goal', ?, ?, ?, ?, ?)`
+      ).run(t, d, remind, n, nowStamp());
+      const id = Number(r.lastInsertRowid);
+      for (const s of steps || []) {
+        if (s && typeof s.title === 'string' && s.title.trim()) createStep(id, s);
+      }
+      return id;
+    });
+  }
+
+  /** Add a step to a goal. The date is optional. */
+  function createStep(goalId, { title, due_date, notes }) {
+    const goal = get(goalId);
+    if (!goal || goal.type !== 'goal') throw new ValidationError('Goal not found.');
+    const r = db.prepare(
+      `INSERT INTO tasks (type, title, parent_goal_id, due_date, notes, created_at) VALUES ('step', ?, ?, ?, ?, ?)`
+    ).run(cleanTitle(title), goalId, due_date ? cleanDate(due_date, 'step date') : null, cleanNotes(notes), nowStamp());
+    return get(Number(r.lastInsertRowid));
+  }
+
+  function stepsOf(goalId) {
+    return db.prepare(`SELECT * FROM tasks WHERE type = 'step' AND parent_goal_id = ? ORDER BY created_at, id`)
+      .all(goalId).map(rowToTask);
+  }
+
+  /** Every goal with its steps (goals oldest first). */
+  function allGoals() {
+    const goals = db.prepare(`SELECT * FROM tasks WHERE type = 'goal' ORDER BY created_at, id`).all().map(rowToTask);
+    const steps = db.prepare(`SELECT * FROM tasks WHERE type = 'step' ORDER BY created_at, id`).all().map(rowToTask);
+    return goals.map((g) => ({ goal: g, steps: steps.filter((s) => s.parent_goal_id === g.id) }));
+  }
+
+  /** Dated steps between two dates, with their goal's name. Steps of finished goals are left out. */
+  function stepsBetween(from, to) {
+    return db.prepare(
+      `SELECT s.*, g.title AS goal_title FROM tasks s JOIN tasks g ON g.id = s.parent_goal_id
+       WHERE s.type = 'step' AND s.due_date >= ? AND s.due_date <= ? AND g.completed_at IS NULL
+       ORDER BY s.due_date, s.created_at, s.id`
+    ).all(from, to).map((r) => ({ ...rowToTask(r), goal_title: r.goal_title }));
+  }
+
+  /** Goals whose deadline falls between two dates, with step counts. */
+  function goalDeadlinesBetween(from, to) {
+    return db.prepare(
+      `SELECT g.*,
+         (SELECT COUNT(*) FROM tasks s WHERE s.parent_goal_id = g.id AND s.type = 'step') AS steps_total,
+         (SELECT COUNT(*) FROM tasks s WHERE s.parent_goal_id = g.id AND s.type = 'step' AND s.completed_at IS NOT NULL) AS steps_done
+       FROM tasks g WHERE g.type = 'goal' AND g.deadline >= ? AND g.deadline <= ? ORDER BY g.deadline, g.id`
+    ).all(from, to).map((r) => ({ ...rowToTask(r), steps_total: r.steps_total, steps_done: r.steps_done }));
+  }
+
   function remove(id) {
     return db.prepare('DELETE FROM tasks WHERE id = ?').run(id).changes > 0;
   }
@@ -315,7 +384,7 @@ function createTaskStore(db, { now = () => Date.now(), settings } = {}) {
   }
 
   return {
-    get, getRule, specificsBetween, createSpecific, createRoutine, allRoutines, completionsBetween, weekCount,
+    get, getRule, specificsBetween, createGoal, createStep, stepsOf, allGoals, stepsBetween, goalDeadlinesBetween, createSpecific, createRoutine, allRoutines, completionsBetween, weekCount,
     update, setDone, remove, specificsDueOn,
   };
 }

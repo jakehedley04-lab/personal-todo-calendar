@@ -1,7 +1,7 @@
 // API routes for tasks, routines and views. All of these require login (checked in app.js).
 const express = require('express');
 const { todayISO, addDays } = require('../dates');
-const { dayView, taskItem, routineList, comingUpView, weekView, monthView } = require('../views');
+const { dayView, taskItem, routineList, comingUpView, weekView, monthView, goalsView } = require('../views');
 const { describeRule, nextYearlyOccurrence } = require('../recurrence');
 const { cleanEmojis } = require('../settings');
 
@@ -19,6 +19,8 @@ function tasksRouter({ store, settings, now }) {
   };
 
   const withRule = (task) => {
+    if (task && task.type === 'goal') return { task, steps: store.stepsOf(task.id) };
+    if (task && task.type === 'step') return { task, goal: store.get(task.parent_goal_id) };
     if (!task || task.type !== 'routine') return { task };
     const rule = store.getRule(task.id);
     const next_date = rule.frequency === 'yearly' ? nextYearlyOccurrence(rule, today()) : null;
@@ -48,6 +50,7 @@ function tasksRouter({ store, settings, now }) {
       case 'tomorrow': return res.json({ ...base, ...dayView(store, addDays(t, 1)) });
       case 'coming': return res.json({ ...base, ...comingUpView(store, t) });
       case 'week': return res.json({ ...base, ...weekView(store, t) });
+      case 'goals': return res.json({ ...base, ...goalsView(store, t) });
       case 'month': {
         // ?month=YYYY-MM to look at another month; defaults to the current one.
         const m = typeof req.query.month === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(req.query.month)
@@ -67,6 +70,10 @@ function tasksRouter({ store, settings, now }) {
       const task = store.createSpecific({ ...b, due_date: resolveDate(b.due_date) });
       return res.status(201).json({ task, item: taskItem(task) });
     }
+    if (type === 'goal') {
+      const id = store.createGoal({ ...b, deadline: resolveDate(b.deadline) });
+      return res.status(201).json({ task: store.get(id), steps: store.stepsOf(id) });
+    }
     if (type === 'routine') {
       const rule = b.rule && typeof b.rule === 'object'
         ? { ...b.rule, start_date: resolveDate(b.rule.start_date), end_date: resolveDate(b.rule.end_date) }
@@ -75,6 +82,14 @@ function tasksRouter({ store, settings, now }) {
       return res.status(201).json(withRule(store.get(id)));
     }
     res.status(400).json({ error: `Adding ${type} items isn't available yet.` });
+  });
+
+  // Add a step to a goal. Body: { title, due_date? }
+  r.post('/goals/:id/steps', (req, res) => {
+    const id = idParam(req);
+    const b = req.body || {};
+    const step = store.createStep(id, { ...b, due_date: resolveDate(b.due_date) });
+    res.status(201).json({ task: step });
   });
 
   r.get('/tasks/:id', (req, res) => {

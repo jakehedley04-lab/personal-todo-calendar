@@ -10,8 +10,8 @@ A personal, single-user to-do list and calendar. It runs on your Windows PC and 
 | 2 | Add-task input, Specific tasks, Today/Tomorrow, tick/edit/delete | ✅ Done |
 | 3 | Routines (fixed + flexible) | ✅ Done |
 | 4 | Coming Up / This Week / This Month, early reminders | ✅ Done |
-| 5 | Goals | ⏳ Next |
-| 6 | Evening/morning prompts, settings | |
+| 5 | Goals | ✅ Done |
+| 6 | Evening/morning prompts, settings | ⏳ Next |
 | 7 | Auto-start on boot, Tailscale guide, backups | |
 
 ---
@@ -63,6 +63,15 @@ Your tasks are stored in `data\todo.db`, which is **not** in the download, so up
 (If you used `git clone`, just run `git pull` in the folder instead of steps 2–3.)
 
 ---
+
+## Testing Stage 5: goals
+
+1. **Add a goal**: type e.g. "Run a half marathon", tap **Goal**. Optionally pick a **deadline** (wheel, with "No deadline" to clear), a **Remind me early** for the deadline, **steps** (type one and press Enter or Add; each can have its own date), and a **description**. Tap **Add**.
+2. **Goals tab**: each goal is a card showing a progress bar, "1 of 4 steps", and a countdown ("10 days left" / "Due today" / "Overdue by 2 days" in red). Goals with the soonest deadline come first. Tap **Steps** to expand the list, tick steps, or add more at the bottom.
+3. **No steps?** The goal gets its own tick circle, so you can complete it directly. When every step is ticked, a **complete goal 🎉** button appears. Completed goals move to a collapsed **Completed** section.
+4. **Dated steps** show up in Today / Tomorrow / This Week / This Month / Coming Up like normal tasks, labelled "🎯 goal name".
+5. **Deadlines** show in Today (on the day), Coming Up (tagged "Goal deadline", and early if you set a reminder) and This Month (red dots). Ticking a deadline in Today completes the goal.
+6. **Edit**: tap a goal's name to change its name, deadline, reminder or description, or to delete it (its steps go too). Tap a step to rename it, change or clear its date.
 
 ## Testing Stage 4: views, early reminders, wheel date picker
 

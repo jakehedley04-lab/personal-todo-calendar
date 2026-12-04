@@ -53,7 +53,28 @@
           </select>
         </div>
         <div id="opt-routine" class="hidden"></div>
-        <p id="opt-goal" class="muted hidden">Goals arrive in Stage 5.</p>
+        <div id="opt-goal" class="hidden">
+          <label class="small-label" for="goal-deadline">Deadline (optional)</label>
+          <div id="goal-deadline-field"></div>
+          <div id="goal-remind-wrap" class="hidden">
+            <label for="goal-remind" class="small-label">Remind me early</label>
+            <select id="goal-remind">
+              <option value="">No early reminder</option>
+              <option value="1">1 day before</option>
+              <option value="3">3 days before</option>
+              <option value="7">7 days before</option>
+              <option value="14">14 days before</option>
+            </select>
+          </div>
+          <label class="small-label" for="goal-step-input">Steps (optional)</label>
+          <ul id="goal-steps" class="step-drafts"></ul>
+          <div class="input-row">
+            <input id="goal-step-input" type="text" maxlength="200" placeholder="Add a step, e.g. Buy running shoes" enterkeyhint="enter">
+            <button type="button" id="goal-step-add">Add</button>
+          </div>
+          <label class="small-label" for="goal-notes">Description (optional)</label>
+          <textarea id="goal-notes" rows="2" maxlength="2000" placeholder="Why it matters, notes…"></textarea>
+        </div>
 
         <div class="add-actions">
           <button type="button" id="add-cancel">Cancel</button>
@@ -100,6 +121,8 @@
       <div id="edit-specific">
         <label for="edit-date" id="edit-date-label">Due date</label>
         <div id="edit-date-field"></div>
+        <p class="hint" id="edit-goal-line"></p>
+        <div id="edit-remind-wrap">
         <label for="edit-remind">Remind me early</label>
         <select id="edit-remind">
           <option value="">No early reminder</option>
@@ -108,6 +131,7 @@
           <option value="7">7 days before</option>
           <option value="14">14 days before</option>
         </select>
+        </div>
       </div>
       <div id="edit-routine" class="hidden"></div>
       <label for="edit-notes">Notes</label>

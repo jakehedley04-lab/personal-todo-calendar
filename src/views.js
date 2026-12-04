@@ -18,6 +18,40 @@ function taskItem(t) {
   };
 }
 
+/** A dated goal step as a list item (labelled with its goal). */
+function stepItem(s) {
+  return {
+    key: `step-${s.id}`,
+    kind: 'step',
+    id: s.id,
+    type: 'step',
+    title: s.title,
+    date: s.due_date,
+    notes: s.notes,
+    goal_id: s.parent_goal_id,
+    goal_title: s.goal_title,
+    remind_days_before: null,
+    done: s.done,
+  };
+}
+
+/** A goal's deadline as a list item. Ticking it completes the goal. */
+function deadlineItem(g) {
+  return {
+    key: `goal-${g.id}`,
+    kind: 'goal',
+    id: g.id,
+    type: 'goal',
+    title: g.title,
+    date: g.deadline,
+    notes: g.notes,
+    remind_days_before: g.remind_days_before,
+    steps_done: g.steps_done,
+    steps_total: g.steps_total,
+    done: g.done,
+  };
+}
+
 /** One routine occurrence as a list item. */
 function routineItem({ task, rule }, date, done, extra = {}) {
   return {
@@ -63,7 +97,12 @@ function routineItemsOn(store, date) {
 
 /** Everything for one day (Today and Tomorrow). Open items first, done items separate. */
 function dayView(store, date) {
-  const items = [...store.specificsDueOn(date).map(taskItem), ...routineItemsOn(store, date)];
+  const items = [
+    ...store.specificsDueOn(date).map(taskItem),
+    ...store.stepsBetween(date, date).map(stepItem),
+    ...store.goalDeadlinesBetween(date, date).map(deadlineItem),
+    ...routineItemsOn(store, date),
+  ];
   return {
     date,
     items: items.filter((i) => !i.done),
@@ -83,7 +122,7 @@ function routineList(store) {
   }));
 }
 
-module.exports = { dayView, taskItem, routineItem, routineItemsOn, routineList };
+module.exports = { dayView, taskItem, stepItem, deadlineItem, routineItem, routineItemsOn, routineList };
 
 // ---------------------------------------------------------------------------
 // Stage 4: date-range views (Coming Up, This Week, This Month)
@@ -91,7 +130,7 @@ module.exports = { dayView, taskItem, routineItem, routineItemsOn, routineList }
 const { addDays, daysBetween, startOfWeek, daysInMonth } = require('./dates');
 const { occurrencesBetween, isDaily } = require('./recurrence');
 
-const KIND_ORDER = { task: 0, routine: 1 };
+const KIND_ORDER = { task: 0, step: 1, goal: 2, routine: 3 };
 
 function sortItems(items) {
   return items.sort((a, b) =>
@@ -102,8 +141,12 @@ function sortItems(items) {
 
 /** Specific tasks and fixed-routine occurrences between two dates (inclusive), sorted by date.
  *  Daily routines are left out by default (they'd swamp the week/month views). */
-function itemsBetween(store, from, to, { excludeDaily = true } = {}) {
-  const items = store.specificsBetween(from, to).map(taskItem);
+function itemsBetween(store, from, to, { excludeDaily = true, deadlines = true } = {}) {
+  const items = [
+    ...store.specificsBetween(from, to).map(taskItem),
+    ...store.stepsBetween(from, to).map(stepItem),
+    ...(deadlines ? store.goalDeadlinesBetween(from, to).map(deadlineItem) : []),
+  ];
   const done = store.completionsBetween(from, to);
   for (const r of store.allRoutines()) {
     if (r.rule.mode !== 'fixed') continue;
@@ -147,7 +190,7 @@ function comingUpView(store, today) {
  *  summary (their counters still follow the Monday-Sunday week). */
 function weekView(store, today) {
   const end = addDays(today, 6);
-  const items = itemsBetween(store, today, end);
+  const items = itemsBetween(store, today, end, { deadlines: false });
   const days = [];
   for (let d = today; d <= end; d = addDays(d, 1)) {
     days.push({ date: d, label: countdownLabel(today, d), items: items.filter((i) => i.date === d) });
@@ -175,7 +218,39 @@ function monthView(store, month) {
   return { month, first, last, days };
 }
 
+/** "12 days left", "1 day left", "Due today", "Overdue by 2 days". */
+function deadlineLabel(today, deadline) {
+  const n = daysBetween(today, deadline);
+  if (n === 0) return 'Due today';
+  if (n > 0) return `${n} day${n === 1 ? '' : 's'} left`;
+  return `Overdue by ${-n} day${n === -1 ? '' : 's'}`;
+}
+
+/** Goals tab: active goals (soonest deadline first, then no deadline) and completed ones. */
+function goalsView(store, today) {
+  const out = store.allGoals().map(({ goal, steps }) => ({
+    id: goal.id,
+    title: goal.title,
+    notes: goal.notes,
+    deadline: goal.deadline,
+    remind_days_before: goal.remind_days_before,
+    done: goal.done,
+    completed_at: goal.completed_at,
+    deadline_label: goal.deadline ? deadlineLabel(today, goal.deadline) : null,
+    overdue: !!goal.deadline && !goal.done && goal.deadline < today,
+    steps_total: steps.length,
+    steps_done: steps.filter((s) => s.done).length,
+    steps: steps.map((s) => ({ ...stepItem({ ...s, goal_title: goal.title }), date: s.due_date })),
+  }));
+  const active = out.filter((g) => !g.done).sort((a, b) =>
+    (a.deadline ? 0 : 1) - (b.deadline ? 0 : 1) || (a.deadline || '').localeCompare(b.deadline || '') || a.id - b.id);
+  const completed = out.filter((g) => g.done).sort((a, b) => (b.completed_at || '').localeCompare(a.completed_at || ''));
+  return { active, completed };
+}
+
 module.exports.itemsBetween = itemsBetween;
+module.exports.deadlineLabel = deadlineLabel;
+module.exports.goalsView = goalsView;
 module.exports.countdownLabel = countdownLabel;
 module.exports.comingUpView = comingUpView;
 module.exports.weekView = weekView;

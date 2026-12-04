@@ -223,7 +223,9 @@
       if (!value) { button.textContent = opts.placeholder || 'Choose a date'; return; }
       button.textContent = opts.mode === 'daymonth'
         ? fmt(`2028-${value}`, { day: 'numeric', month: 'long' })
-        : fmt(value, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' });
+        : fmt(value, opts.short
+          ? { weekday: 'short', day: 'numeric', month: 'short' }
+          : { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' });
     }
     button.addEventListener('click', async () => {
       const today = opts.getToday ? opts.getToday() : undefined;
@@ -240,6 +242,8 @@
       element: button,
       get value() { return value; },
       set value(v) { value = v || ''; render(); },
+      /** Change the title / placeholder / clear button later, e.g. { clearLabel: 'No deadline' }. */
+      configure(o) { Object.assign(opts, o); render(); },
     };
   }
 

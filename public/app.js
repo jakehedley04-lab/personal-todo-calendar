@@ -81,9 +81,7 @@
   const editRoutineEditor = createRoutineEditor($('edit-routine'), editorOpts);
 
   // ---------- tabs & views ----------
-  const COMING_SOON = {
-    goals: ['Goals', 'Stage 5'],
-  };
+  const COMING_SOON = {};
 
   document.querySelectorAll('.tabs [role=tab]').forEach((tab) => {
     tab.addEventListener('click', () => {
@@ -128,6 +126,7 @@
       if (view === 'coming') renderComing(data);
       else if (view === 'week') renderWeek(data);
       else if (view === 'month') renderMonth(data);
+      else if (view === 'goals') renderGoals(data);
       else renderDay(data);
     } catch (err) {
       if (seq === loadSeq) box.replaceChildren(el('p', { class: 'error', text: err.message }));
@@ -168,6 +167,11 @@
         meta.push('↻ ' + item.rule_text);
       }
       if (item.yearly && !item.category) badges.push(el('span', { class: 'badge tag', text: 'Yearly' }));
+    } else if (item.kind === 'step') {
+      meta.push(opts.inGoal ? (item.date ? shortDate(item.date) : 'No date') : `🎯 ${item.goal_title}`);
+    } else if (item.kind === 'goal') {
+      badges.push(el('span', { class: 'badge goal', text: 'Goal deadline' }));
+      if (item.steps_total) meta.push(`${item.steps_done}/${item.steps_total} steps done`);
     } else if (item.remind_days_before) {
       meta.push(`Remind ${item.remind_days_before}d early`);
     }
@@ -208,9 +212,11 @@
       const cat = item.category && CATS[item.category];
       if (cat) badges.push(el('span', { class: 'badge tag', text: `${emojiFor(item.category)} ${cat.label}` }));
       else if (item.yearly) badges.push(el('span', { class: 'badge tag', text: 'Yearly' }));
+      if (item.kind === 'goal') badges.push(el('span', { class: 'badge goal', text: '🎯 Goal deadline' }));
       if (item.early) badges.push(el('span', { class: 'badge early', text: 'Reminder' }));
       const meta = [shortDate(item.date)];
       if (item.kind === 'routine') meta.push('↻ ' + item.rule_text);
+      if (item.kind === 'step') meta.push(`🎯 ${item.goal_title}`);
       return el('li', { class: 'item' }, el('button', {
         type: 'button', class: 'item-body solo with-side', onclick: () => openEdit(item.id),
       },
@@ -241,7 +247,8 @@
 
   // ----- This Month: calendar grid (Mon-Sun) with dots, then the tapped day's items -----
   const DOW = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-  const dotClass = (i) => 'dot ' + (i.category || i.yearly ? 'orange' : i.kind === 'task' ? 'blue' : 'green') + (i.done ? ' done' : '');
+  const dotClass = (i) => 'dot ' + (i.kind === 'goal' || i.kind === 'step' ? 'red'
+    : i.category || i.yearly ? 'orange' : i.kind === 'task' ? 'blue' : 'green') + (i.done ? ' done' : '');
   function shiftMonth(month, n) {
     let [y, m] = month.split('-').map(Number);
     m += n;
@@ -294,7 +301,7 @@
     state.monthData = data;
     const legend = el('p', { class: 'cal-legend' },
       el('span', { class: 'dot blue' }), ' Tasks ', el('span', { class: 'dot orange' }), ' Dates & events ',
-      el('span', { class: 'dot green' }), ' Routines');
+      el('span', { class: 'dot green' }), ' Routines ', el('span', { class: 'dot red' }), ' Goals');
     $('view').replaceChildren(nav, grid, legend, el('p', { class: 'hint center', text: 'Tap a day to see everything on it, or to add a birthday, event or task.' }));
     if (daySheet.open && daySheetDate) renderDaySheet(daySheetDate);
   }
@@ -502,11 +509,104 @@
     }
   });
 
+  // ----- Goals tab: progress bars, countdowns and expandable steps -----
+  const openGoals = new Set(); // which goals' step lists are expanded
+
+  function renderGoals(data) {
+    const n = data.active.length;
+    setHeader(n ? `${n} active goal${n > 1 ? 's' : ''}` : 'No active goals');
+    const parts = [];
+    if (!n) {
+      parts.push(el('div', { class: 'empty' }, el('p', {
+        text: 'No goals yet. Type one in the box above, then choose Goal. You can add steps and a deadline.',
+      })));
+    }
+    parts.push(...data.active.map(renderGoalCard));
+    if (data.completed.length) {
+      const wasOpen = !!$('view').querySelector('.done-section[open]');
+      const d = el('details', { class: 'done-section' },
+        el('summary', { text: `Completed (${data.completed.length})` }),
+        data.completed.map(renderGoalCard));
+      d.open = wasOpen;
+      parts.push(d);
+    }
+    $('view').replaceChildren(...parts);
+  }
+
+  function renderGoalCard(g) {
+    const pct = g.steps_total ? Math.round((g.steps_done / g.steps_total) * 100) : (g.done ? 100 : 0);
+    const bar = el('div', { class: 'progress', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100',
+      'aria-valuenow': String(pct), 'aria-label': `${g.title} progress` }, el('span'));
+    bar.firstChild.style.width = pct + '%';
+    const goalItem = { id: g.id, title: g.title, done: g.done, date: g.deadline };
+
+    // A goal with no steps gets its own tick circle.
+    const tick = g.steps_total ? null : el('button', {
+      type: 'button', class: 'check goal-check', role: 'checkbox', 'aria-checked': String(g.done),
+      'aria-label': (g.done ? 'Mark not done: ' : 'Complete goal: ') + g.title,
+      onclick: (e) => toggleDone(goalItem, e.currentTarget),
+    }, el('span', { class: 'tick', 'aria-hidden': 'true' }));
+
+    const countdown = g.deadline_label && !g.done
+      ? el('span', { class: 'goal-countdown' + (g.overdue ? ' overdue' : g.deadline_label === 'Due today' ? ' soon' : ''),
+        text: g.deadline_label })
+      : null;
+    const sub = [];
+    if (g.deadline) sub.push(`Deadline ${shortDate(g.deadline)}`);
+    sub.push(g.steps_total ? `${g.steps_done} of ${g.steps_total} steps` : 'No steps');
+
+    const card = el('article', { class: 'goal-card' + (g.done ? ' is-done' : '') },
+      el('div', { class: 'goal-head' },
+        tick,
+        el('button', { type: 'button', class: 'goal-title', onclick: () => openEdit(g.id) },
+          el('span', { class: 'goal-name', text: '🎯 ' + g.title }),
+          el('span', { class: 'item-meta', text: sub.join(' · ') })),
+        countdown),
+      bar,
+      g.notes ? el('p', { class: 'goal-notes', text: g.notes }) : null);
+
+    if (g.steps_total && g.steps_done === g.steps_total && !g.done) {
+      card.append(el('button', { type: 'button', class: 'primary block complete-goal',
+        onclick: async () => {
+          try { await send('POST', `/api/tasks/${g.id}/done`, { done: true }); toast('🎉 Goal complete!'); load(); }
+          catch (err) { toast(err.message); }
+        } }, 'All steps done: complete goal 🎉'));
+    }
+
+    if (!g.done || g.steps_total) {
+      const stepList = el('ul', { class: 'list' }, g.steps.map((st) => renderItem(st, { inGoal: true })));
+      const input = el('input', { type: 'text', maxlength: '200', placeholder: 'Add a step', 'aria-label': `Add a step to ${g.title}`,
+        enterkeyhint: 'done' });
+      const addStep = async () => {
+        const t = input.value.trim();
+        if (!t) return;
+        try {
+          await send('POST', `/api/goals/${g.id}/steps`, { title: t });
+          openGoals.add(g.id);
+          await load();
+          const again = $('view').querySelector(`[data-goal="${g.id}"] input`);
+          if (again) again.focus();
+        } catch (err) { toast(err.message); }
+      };
+      input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addStep(); } });
+      const details = el('details', { class: 'goal-steps', 'data-goal': String(g.id) },
+        el('summary', { text: g.steps_total ? `Steps (${g.steps_done}/${g.steps_total})` : 'Add steps' }),
+        g.steps_total ? stepList : null,
+        g.done ? null : el('div', { class: 'input-row step-add' }, input,
+          el('button', { type: 'button', onclick: addStep }, 'Add')));
+      details.open = openGoals.has(g.id);
+      details.addEventListener('toggle', () => { if (details.open) openGoals.add(g.id); else openGoals.delete(g.id); });
+      card.append(details);
+    }
+    return card;
+  }
+
   async function toggleDone(item, button, after) {
     const done = !item.done;
     // Show the change straight away, then save.
     button.setAttribute('aria-checked', String(done));
-    button.closest('.item').classList.toggle('is-done', done);
+    const row = button.closest('.item, .goal-card');
+    if (row) row.classList.toggle('is-done', done);
     try {
       await send('POST', `/api/tasks/${item.id}/done`, { done, date: item.date });
       setTimeout(after || load, done ? 350 : 0); // brief pause so you see the tick
@@ -539,7 +639,7 @@
       $('opt-specific').classList.toggle('hidden', state.addType !== 'specific');
       $('opt-routine').classList.toggle('hidden', state.addType !== 'routine');
       $('opt-goal').classList.toggle('hidden', state.addType !== 'goal');
-      $('add-btn').disabled = state.addType === 'goal';
+      $('add-btn').disabled = false;
     });
   });
 
@@ -567,6 +667,7 @@
     const title = titleInput.value.trim();
     if (!title) { titleInput.focus(); return; }
     if (state.addType === 'routine') return addRoutine(title);
+    if (state.addType === 'goal') return addGoal(title);
     if (state.addType !== 'specific') return;
     const btn = $('add-btn');
     btn.disabled = true;
@@ -595,6 +696,74 @@
       btn.disabled = false;
     }
   });
+
+  // ----- Adding a goal: optional deadline, steps and description -----
+  const goalDeadline = Wheel.createDateField({
+    id: 'goal-deadline', title: 'Deadline', placeholder: 'No deadline', clearLabel: 'No deadline',
+    getToday: () => state.today,
+    onChange: (v) => $('goal-remind-wrap').classList.toggle('hidden', !v),
+  });
+  $('goal-deadline-field').append(goalDeadline.element);
+  let goalDrafts = []; // [{ title, field }]
+
+  function renderGoalDrafts() {
+    $('goal-steps').replaceChildren(...goalDrafts.map((d, i) => el('li', { class: 'step-draft' },
+      el('span', { class: 'step-num', text: String(i + 1) }),
+      el('span', { class: 'step-draft-title', text: d.title }),
+      d.field.element,
+      el('button', { type: 'button', class: 'icon-btn remove', 'aria-label': `Remove step ${d.title}`,
+        onclick: () => { goalDrafts.splice(i, 1); renderGoalDrafts(); } }, '✕'))));
+  }
+  function addGoalDraft() {
+    const t = $('goal-step-input').value.trim();
+    if (!t) return;
+    const field = Wheel.createDateField({
+      title: 'Step date', placeholder: 'No date', clearLabel: 'No date', getToday: () => state.today, short: true,
+    });
+    field.element.classList.add('small');
+    goalDrafts.push({ title: t, field });
+    $('goal-step-input').value = '';
+    renderGoalDrafts();
+    $('goal-step-input').focus();
+  }
+  $('goal-step-add').addEventListener('click', addGoalDraft);
+  $('goal-step-input').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); addGoalDraft(); } // don't submit the whole form
+  });
+  function resetGoalForm() {
+    goalDeadline.value = '';
+    $('goal-remind-wrap').classList.add('hidden');
+    $('goal-remind').value = '';
+    $('goal-notes').value = '';
+    $('goal-step-input').value = '';
+    goalDrafts = [];
+    renderGoalDrafts();
+  }
+
+  async function addGoal(title) {
+    const btn = $('add-btn');
+    btn.disabled = true;
+    // A step typed but not yet added still counts.
+    if ($('goal-step-input').value.trim()) addGoalDraft();
+    try {
+      await send('POST', '/api/tasks', {
+        type: 'goal', title,
+        deadline: goalDeadline.value || null,
+        remind_days_before: goalDeadline.value ? ($('goal-remind').value || null) : null,
+        notes: $('goal-notes').value,
+        steps: goalDrafts.map((d) => ({ title: d.title, due_date: d.field.value || null })),
+      });
+      if (titleInput.value.trim() === title) titleInput.value = '';
+      const n = goalDrafts.length;
+      resetGoalForm();
+      toast(`🎯 Goal added${n ? ` with ${n} step${n > 1 ? 's' : ''}` : ''}`);
+      load();
+    } catch (err) {
+      toast(err.message);
+    } finally {
+      btn.disabled = false;
+    }
+  }
 
   async function addRoutine(title) {
     const btn = $('add-btn');
@@ -625,7 +794,7 @@
 
   async function openEdit(id) {
     try {
-      const { task, rule, next_date: nextDate } = await api(`/api/tasks/${id}`);
+      const { task, rule, next_date: nextDate, goal } = await api(`/api/tasks/${id}`);
       editingId = id;
       editingType = task.type;
       const isRoutine = task.type === 'routine';
@@ -646,9 +815,23 @@
       $('edit-repeat-row').classList.toggle('hidden', !showKind);
       $('edit-remind').value = task.remind_days_before ? String(task.remind_days_before) : '';
       if (isRoutine && nextDate) editDate.value = nextDate;
+      // Goals: deadline (optional) + reminder. Steps: optional date, part of a goal.
+      const isGoal = task.type === 'goal';
+      const isStep = task.type === 'step';
+      $('edit-goal-line').textContent = isStep && goal ? `Step of 🎯 ${goal.title}` : '';
+      $('edit-remind-wrap').classList.toggle('hidden', isStep);
+      if (isGoal || isStep) {
+        $('edit-heading').textContent = isGoal ? 'Edit goal' : 'Edit step';
+        $('edit-date-label').textContent = isGoal ? 'Deadline (optional)' : 'Date (optional)';
+        editDate.configure({ clearLabel: isGoal ? 'No deadline' : 'No date', placeholder: isGoal ? 'No deadline' : 'No date', title: isGoal ? 'Deadline' : 'Step date' });
+        editDate.value = (isGoal ? task.deadline : task.due_date) || '';
+        $('edit-remind').value = task.remind_days_before ? String(task.remind_days_before) : '';
+      } else {
+        editDate.configure({ clearLabel: undefined, placeholder: 'Choose a date', title: 'Due date' });
+      }
       if (isRoutine) {
         editRoutineEditor.set(rule, task.remind_days_before);
-      } else {
+      } else if (!isGoal && !isStep) {
         editDate.value = task.due_date || '';
         $('edit-remind').value = task.remind_days_before ? String(task.remind_days_before) : '';
       }
@@ -684,7 +867,12 @@
       const switchShown = !$('edit-repeat-row').classList.contains('hidden');
       const repeatOn = $('edit-repeat').getAttribute('aria-checked') === 'true';
       if (switchShown && repeatOn !== editInfo.origRoutine) body.repeat_yearly = repeatOn;
-      if (editingType === 'routine' && (!switchShown || repeatOn)) {
+      if (editingType === 'goal') {
+        body.deadline = editDate.value || null;
+        body.remind_days_before = editDate.value ? ($('edit-remind').value || null) : null;
+      } else if (editingType === 'step') {
+        body.due_date = editDate.value || '';
+      } else if (editingType === 'routine' && (!switchShown || repeatOn)) {
         Object.assign(body, editRoutineEditor.get());
       } else {
         body.due_date = editDate.value;
@@ -703,9 +891,9 @@
 
   $('edit-delete').addEventListener('click', async () => {
     const name = $('edit-title').value;
-    const msg = editingType === 'routine'
-      ? `Delete the routine "${name}"? It will disappear from every day.`
-      : `Delete "${name}"?`;
+    const msg = editingType === 'routine' ? `Delete the routine "${name}"? It will disappear from every day.`
+      : editingType === 'goal' ? `Delete the goal "${name}" and all its steps?`
+        : `Delete "${name}"?`;
     if (!confirm(msg)) return;
     try {
       await send('DELETE', `/api/tasks/${editingId}`);
