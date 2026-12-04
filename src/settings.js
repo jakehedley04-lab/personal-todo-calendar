@@ -40,4 +40,21 @@ function createSettings(db) {
   return { get, set, all };
 }
 
-module.exports = { createSettings, DEFAULTS, cleanEmojis };
+/** Check a settings change from the browser; returns the clean values to save. */
+function cleanSettings(b) {
+  const out = {};
+  const bad = (msg) => { throw Object.assign(new Error(msg), { status: 400, expose: true }); };
+  if ('end_of_day_time' in b) {
+    if (typeof b.end_of_day_time !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(b.end_of_day_time)) bad('Please choose a valid time.');
+    out.end_of_day_time = b.end_of_day_time;
+  }
+  if ('yearly_remind_default' in b) {
+    const n = Number(b.yearly_remind_default || 0);
+    if (![0, 1, 3, 7, 14].includes(n)) bad('Reminder must be none, 1, 3, 7 or 14 days.');
+    out.yearly_remind_default = n;
+  }
+  if ('category_emojis' in b) out.category_emojis = JSON.stringify(cleanEmojis(b.category_emojis));
+  return out;
+}
+
+module.exports = { createSettings, DEFAULTS, cleanEmojis, cleanSettings };

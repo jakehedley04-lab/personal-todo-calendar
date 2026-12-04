@@ -117,7 +117,7 @@ function createTaskStore(db, { now = () => Date.now(), settings } = {}) {
   // Early reminders only apply to yearly routines.
   const routineRemind = (rule, value) => {
     if (rule.mode !== 'fixed' || rule.frequency !== 'yearly') return null;
-    return value === undefined ? yearlyRemindDefault() : cleanRemind(value);
+    return value === undefined ? cleanRemind(yearlyRemindDefault()) : cleanRemind(value);
   };
 
   // ---------- specific tasks ----------
@@ -365,6 +365,58 @@ function createTaskStore(db, { now = () => Date.now(), settings } = {}) {
     ).all(from, to).map((r) => ({ ...rowToTask(r), steps_total: r.steps_total, steps_done: r.steps_done }));
   }
 
+  // ---------- unfinished tasks (Stage 6 prompts) ----------
+  // Only one-off tasks and dated goal steps: not events, routines or goals themselves.
+  const UNFINISHED_SQL = `
+    SELECT t.*, g.title AS goal_title FROM tasks t LEFT JOIN tasks g ON g.id = t.parent_goal_id
+    WHERE t.completed_at IS NULL AND t.due_date IS NOT NULL
+      AND ((t.type = 'specific' AND t.category IS NULL) OR (t.type = 'step' AND g.completed_at IS NULL))`;
+
+  /** Unfinished tasks/steps due on one date. */
+  function unfinishedOn(date) {
+    return db.prepare(`${UNFINISHED_SQL} AND t.due_date = ? ORDER BY t.created_at, t.id`)
+      .all(date).map((r) => ({ ...rowToTask(r), goal_title: r.goal_title }));
+  }
+
+  /** Unfinished tasks/steps from before a date (oldest first). */
+  function unfinishedBefore(date) {
+    return db.prepare(`${UNFINISHED_SQL} AND t.due_date < ? ORDER BY t.due_date, t.created_at, t.id`)
+      .all(date).map((r) => ({ ...rowToTask(r), goal_title: r.goal_title }));
+  }
+
+  /** Apply a prompt's choices in one go:
+   *  { move: [ids], to: 'YYYY-MM-DD', dates: [{ id, date }], delete: [ids] } */
+  function applyBatch({ move = [], to, dates = [], delete: del = [] }) {
+    const movable = (id) => {
+      const t = get(Number(id));
+      if (!t || !((t.type === 'specific' && !t.category) || t.type === 'step')) {
+        throw new ValidationError('One of those tasks can\'t be moved (it may have been deleted).');
+      }
+      return t;
+    };
+    if (![move, dates, del].every(Array.isArray)) throw new ValidationError('Bad request.');
+    return transaction(() => {
+      if (move.length) {
+        cleanDate(to, 'date');
+        for (const id of move) db.prepare('UPDATE tasks SET due_date = ? WHERE id = ?').run(to, movable(id).id);
+      }
+      for (const d of dates) {
+        db.prepare('UPDATE tasks SET due_date = ? WHERE id = ?').run(cleanDate(d && d.date, 'date'), movable(d && d.id).id);
+      }
+      for (const id of del) db.prepare('DELETE FROM tasks WHERE id = ?').run(movable(id).id);
+      return { moved: move.length, redated: dates.length, deleted: del.length };
+    });
+  }
+
+  // ---------- prompt log ----------
+  function promptShown(date, type) {
+    return !!db.prepare('SELECT 1 FROM prompt_log WHERE date = ? AND prompt_type = ?').get(date, type);
+  }
+  function logPrompt(date, type) {
+    if (type !== 'evening' && type !== 'morning') throw new ValidationError('Unknown prompt.');
+    db.prepare('INSERT OR IGNORE INTO prompt_log (date, prompt_type, shown_at) VALUES (?, ?, ?)').run(date, type, nowStamp());
+  }
+
   function remove(id) {
     return db.prepare('DELETE FROM tasks WHERE id = ?').run(id).changes > 0;
   }
@@ -384,7 +436,7 @@ function createTaskStore(db, { now = () => Date.now(), settings } = {}) {
   }
 
   return {
-    get, getRule, specificsBetween, createGoal, createStep, stepsOf, allGoals, stepsBetween, goalDeadlinesBetween, createSpecific, createRoutine, allRoutines, completionsBetween, weekCount,
+    get, getRule, specificsBetween, unfinishedOn, unfinishedBefore, applyBatch, promptShown, logPrompt, createGoal, createStep, stepsOf, allGoals, stepsBetween, goalDeadlinesBetween, createSpecific, createRoutine, allRoutines, completionsBetween, weekCount,
     update, setDone, remove, specificsDueOn,
   };
 }

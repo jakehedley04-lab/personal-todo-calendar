@@ -71,6 +71,15 @@ const MIGRATIONS = [
   `
   ALTER TABLE tasks ADD COLUMN category TEXT;
   `,
+  // 5: Stage 6 - remembers which day's evening/morning prompt has been shown (works across devices)
+  `
+  CREATE TABLE prompt_log (
+    date        TEXT NOT NULL,
+    prompt_type TEXT NOT NULL CHECK (prompt_type IN ('evening', 'morning')),
+    shown_at    TEXT NOT NULL,
+    PRIMARY KEY (date, prompt_type)
+  );
+  `,
 ];
 
 function openDb(dbPath) {

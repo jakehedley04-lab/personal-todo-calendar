@@ -1,9 +1,9 @@
 // API routes for tasks, routines and views. All of these require login (checked in app.js).
 const express = require('express');
-const { todayISO, addDays } = require('../dates');
-const { dayView, taskItem, routineList, comingUpView, weekView, monthView, goalsView } = require('../views');
+const { todayISO, addDays, londonTimeHHMM, isValidISO } = require('../dates');
+const { dayView, taskItem, stepItem, routineList, comingUpView, weekView, monthView, goalsView } = require('../views');
 const { describeRule, nextYearlyOccurrence } = require('../recurrence');
-const { cleanEmojis } = require('../settings');
+const { cleanSettings } = require('../settings');
 
 function tasksRouter({ store, settings, now }) {
   const r = express.Router();
@@ -37,8 +37,8 @@ function tasksRouter({ store, settings, now }) {
 
   // Change settings. Body: { category_emojis: { birthday: '🥳', ... } }
   r.patch('/settings', (req, res) => {
-    const b = req.body || {};
-    if ('category_emojis' in b) settings.set('category_emojis', JSON.stringify(cleanEmojis(b.category_emojis)));
+    const clean = cleanSettings(req.body || {});
+    for (const [k, v] of Object.entries(clean)) settings.set(k, v);
     res.json({ settings: settingsOut() });
   });
 
@@ -46,7 +46,7 @@ function tasksRouter({ store, settings, now }) {
     const t = today();
     const base = { today: t, tomorrow: addDays(t, 1) };
     switch (req.params.name) {
-      case 'today': return res.json({ ...base, ...dayView(store, t) });
+      case 'today': return res.json({ ...base, ...dayView(store, t), overdue_count: store.unfinishedBefore(t).length });
       case 'tomorrow': return res.json({ ...base, ...dayView(store, addDays(t, 1)) });
       case 'coming': return res.json({ ...base, ...comingUpView(store, t) });
       case 'week': return res.json({ ...base, ...weekView(store, t) });
@@ -59,6 +59,42 @@ function tasksRouter({ store, settings, now }) {
       }
       default: return res.status(404).json({ error: 'Unknown view' });
     }
+  });
+
+  // ---------- Stage 6: evening / morning prompts ----------
+  const promptItem = (t) => (t.type === 'step' ? stepItem(t) : taskItem(t));
+
+  // Which prompts are due now (each at most once per day, across all devices).
+  r.get('/prompts', (req, res) => {
+    const t = today();
+    const time = londonTimeHHMM(now());
+    const endOfDay = settings.get('end_of_day_time');
+    const overdue = store.unfinishedBefore(t);
+    const dueToday = store.unfinishedOn(t);
+    const morning = overdue.length && !store.promptShown(t, 'morning') ? { items: overdue.map(promptItem) } : null;
+    const evening = time >= endOfDay && dueToday.length && !store.promptShown(t, 'evening')
+      ? { items: dueToday.map(promptItem) } : null;
+    res.json({ today: t, tomorrow: addDays(t, 1), time, end_of_day_time: endOfDay, morning, evening });
+  });
+
+  // Record that a prompt was shown, so it won't appear again today.
+  r.post('/prompts/seen', (req, res) => {
+    store.logPrompt(today(), (req.body || {}).type);
+    res.json({ ok: true });
+  });
+
+  // Unfinished items from earlier days, for the "Review" banner (not limited to once a day).
+  r.get('/overdue', (req, res) => {
+    const t = today();
+    res.json({ today: t, tomorrow: addDays(t, 1), items: store.unfinishedBefore(t).map(promptItem) });
+  });
+
+  // Apply prompt choices. Body: { move: [ids], to: 'today'|'tomorrow'|date, dates: [{id, date}], delete: [ids] }
+  r.post('/tasks/batch', (req, res) => {
+    const b = req.body || {};
+    const to = resolveDate(b.to);
+    if (b.move && b.move.length && !isValidISO(to)) return res.status(400).json({ error: 'Please choose a valid date.' });
+    res.json(store.applyBatch({ move: b.move || [], to, dates: b.dates || [], delete: b.delete || [] }));
   });
 
   r.get('/routines', (req, res) => res.json({ today: today(), routines: routineList(store) }));

@@ -138,6 +138,12 @@
     setHeader(formatDate(data.date));
     const list = el('ul', { class: 'list' }, data.items.map(renderItem));
     const parts = [];
+    if (data.overdue_count) {
+      const n = data.overdue_count;
+      parts.push(el('button', { type: 'button', class: 'overdue-banner', onclick: openOverdueReview },
+        el('span', { text: `${n} unfinished from earlier day${n > 1 ? 's' : ''}` }),
+        el('strong', { text: 'Review' })));
+    }
     if (!data.items.length) {
       parts.push(el('div', { class: 'empty' }, el('p', {
         text: data.done.length ? 'All done. Nice work!' : `Nothing for ${state.view === 'today' ? 'today' : 'tomorrow'} yet.`,
@@ -374,7 +380,7 @@
       b.setAttribute('aria-checked', String(b.dataset.kind === kind)));
     $('day-name').placeholder = c.placeholder;
     setRepeat(!!c.yearly);
-    $('day-remind').value = kind === 'task' ? '' : String(state.settings.yearly_remind_default || 7);
+    $('day-remind').value = kind === 'task' || !state.settings.yearly_remind_default ? '' : String(state.settings.yearly_remind_default);
   }
   function setRepeat(on) {
     $('day-repeat').setAttribute('aria-checked', String(on));
@@ -944,9 +950,142 @@
     if (e.target === d) d.close();
   }));
 
+  // ---------- Stage 6: evening / morning prompts ----------
+  const promptSheet = $('prompt-sheet');
+  let promptRows = [];
+  let promptKind = null;
+  let promptBusy = false;
+
+  /** See if a prompt is due (the server makes sure each shows at most once a day). */
+  async function checkPrompts() {
+    if (promptBusy || document.querySelector('dialog[open]')) return;
+    promptBusy = true;
+    try {
+      const p = await api('/api/prompts');
+      state.today = p.today;
+      state.tomorrow = p.tomorrow;
+      const kind = p.morning ? 'morning' : p.evening ? 'evening' : null;
+      if (!kind || document.querySelector('dialog[open]')) return;
+      send('POST', '/api/prompts/seen', { type: kind }).catch(() => {});
+      openPrompt(kind, p[kind].items, p);
+    } catch { /* not important enough to bother you */ } finally {
+      promptBusy = false;
+    }
+  }
+
+  async function openOverdueReview() {
+    try {
+      const p = await api('/api/overdue');
+      if (!p.items.length) { load(); return; }
+      openPrompt('morning', p.items, p);
+    } catch (err) { toast(err.message); }
+  }
+
+  function openPrompt(kind, items, info) {
+    promptKind = kind;
+    const evening = kind === 'evening';
+    $('prompt-icon').textContent = evening ? '🌙' : '☀️';
+    $('prompt-title').textContent = evening ? 'Move these to tomorrow?' : 'Add these to today?';
+    $('prompt-sub').textContent = evening
+      ? `It's after ${info.end_of_day_time || 'your end-of-day time'}, and these are still to do today.`
+      : `${items.length === 1 ? 'This was' : 'These were'} left unfinished on an earlier day.`;
+    $('prompt-error').textContent = '';
+    promptRows = items.map((item) => ({ item, checked: true, action: 'leave', date: null }));
+    renderPrompt();
+    promptSheet.showModal();
+  }
+
+  function renderPrompt() {
+    const evening = promptKind === 'evening';
+    $('prompt-list').replaceChildren(...promptRows.map((row) => {
+      const { item } = row;
+      const meta = [];
+      if (!evening && item.date) meta.push(`Was due ${shortDate(item.date)}`);
+      if (item.kind === 'step') meta.push(`🎯 ${item.goal_title}`);
+      const check = el('button', {
+        type: 'button', class: 'check', role: 'checkbox', 'aria-checked': String(row.checked),
+        'aria-label': `${evening ? 'Move' : 'Add'} ${item.title}`,
+        onclick: () => { row.checked = !row.checked; renderPrompt(); },
+      }, el('span', { class: 'tick', 'aria-hidden': 'true' }));
+      const li = el('li', { class: 'item prompt-row' + (row.checked ? '' : ' unticked') },
+        check,
+        el('div', { class: 'item-body' },
+          el('span', { class: 'item-title', text: item.title }),
+          meta.length ? el('span', { class: 'item-meta', text: meta.join(' · ') }) : null));
+      if (!row.checked) {
+        // Unticked: choose what to do instead.
+        const choice = (action, label) => el('button', {
+          type: 'button', role: 'radio', 'aria-checked': String(row.action === action),
+          onclick: async () => {
+            if (action === 'date') {
+              const d = await Wheel.pickDate({ value: row.date || state.tomorrow, today: state.today, title: 'New date' });
+              if (!d) return;
+              row.date = d;
+            }
+            row.action = action;
+            renderPrompt();
+          },
+        }, label);
+        li.append(el('div', { class: 'seg prompt-choices', role: 'radiogroup', 'aria-label': `Instead, for ${item.title}` },
+          choice('leave', 'Leave it'),
+          choice('date', row.action === 'date' && row.date ? shortDate(row.date) : 'New date'),
+          choice('delete', 'Delete')));
+      }
+      return li;
+    }));
+    const n = promptRows.filter((r) => r.checked).length;
+    const others = promptRows.some((r) => !r.checked && r.action !== 'leave');
+    $('prompt-confirm').textContent = n
+      ? (evening ? `Move ${n} to tomorrow` : `Add ${n} to today`)
+      : others ? 'Save' : 'Done';
+  }
+
+  $('prompt-confirm').addEventListener('click', async () => {
+    const move = promptRows.filter((r) => r.checked).map((r) => r.item.id);
+    const dates = promptRows.filter((r) => !r.checked && r.action === 'date' && r.date).map((r) => ({ id: r.item.id, date: r.date }));
+    const del = promptRows.filter((r) => !r.checked && r.action === 'delete').map((r) => r.item.id);
+    if (!move.length && !dates.length && !del.length) { promptSheet.close(); return; }
+    $('prompt-confirm').disabled = true;
+    try {
+      await send('POST', '/api/tasks/batch', {
+        move, to: promptKind === 'evening' ? 'tomorrow' : 'today', dates, delete: del,
+      });
+      promptSheet.close();
+      const bits = [];
+      if (move.length) bits.push(promptKind === 'evening' ? `${move.length} moved to tomorrow` : `${move.length} added to today`);
+      if (dates.length) bits.push(`${dates.length} re-dated`);
+      if (del.length) bits.push(`${del.length} deleted`);
+      toast(bits.join(' · '));
+      load();
+    } catch (err) {
+      $('prompt-error').textContent = err.message;
+    } finally {
+      $('prompt-confirm').disabled = false;
+    }
+  });
+  $('prompt-later').addEventListener('click', () => promptSheet.close());
+  // After one prompt closes, the other may be due (e.g. first visit of the day is late at night).
+  promptSheet.addEventListener('close', () => setTimeout(checkPrompts, 300));
+
   // ---------- settings ----------
   const settingsDialog = $('settings-dialog');
-  $('settings-btn').addEventListener('click', () => settingsDialog.showModal());
+  $('settings-btn').addEventListener('click', () => {
+    $('set-eod').value = state.settings.end_of_day_time || '21:00';
+    $('set-yearly').value = String(state.settings.yearly_remind_default || 0);
+    settingsDialog.showModal();
+  });
+  async function saveSetting(body) {
+    try {
+      const r = await send('PATCH', '/api/settings', body);
+      state.settings = r.settings;
+      addRoutineEditor.reset();
+      toast('Saved');
+    } catch (err) {
+      toast(err.message);
+    }
+  }
+  $('set-eod').addEventListener('change', (e) => { if (e.target.value) saveSetting({ end_of_day_time: e.target.value }); });
+  $('set-yearly').addEventListener('change', (e) => saveSetting({ yearly_remind_default: Number(e.target.value) }));
   $('settings-close').addEventListener('click', () => settingsDialog.close());
 
   api('/api/me').then((me) => { $('who').textContent = me.username; }).catch(() => {});
@@ -976,7 +1115,7 @@
   // ---------- start ----------
   // Refresh when you come back to the tab (e.g. reopening the phone the next morning).
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && !document.querySelector('dialog[open]')) load();
+    if (document.visibilityState === 'visible' && !document.querySelector('dialog[open]')) { load(); checkPrompts(); }
   });
 
   setWhen('today');
@@ -985,5 +1124,5 @@
     refreshEmojis();
     addRoutineEditor.reset();
   }).catch(() => {});
-  load().then(() => addRoutineEditor.reset()); // start date defaults to today
+  load().then(() => { addRoutineEditor.reset(); checkPrompts(); }); // start date defaults to today
 })();

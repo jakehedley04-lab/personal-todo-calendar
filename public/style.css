@@ -565,3 +565,42 @@ dialog h2 { margin-bottom: 4px; }
 .date-field.small { min-height: 34px; padding: 6px 10px; font-size: 14px; width: auto; border-radius: 8px; }
 .step-draft .remove { min-width: 32px; min-height: 32px; font-size: 13px; color: var(--muted); background: var(--fill); }
 #opt-goal textarea { min-height: 60px; }
+
+/* ---------- Stage 6: prompts, overdue banner, settings ---------- */
+.overdue-banner {
+  width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  background: color-mix(in srgb, var(--orange) 16%, var(--surface)); color: var(--text);
+  border-radius: 12px; padding: 12px 16px; margin-bottom: 12px; font-weight: 500; text-align: left;
+}
+.overdue-banner strong { color: var(--orange); }
+
+#prompt-sheet { background: var(--bg); }
+@media (prefers-color-scheme: dark) { #prompt-sheet { background: #1c1c1e; } #prompt-sheet .list { background: #2c2c2e; } }
+.prompt-head { text-align: center; margin-bottom: 14px; }
+.prompt-icon { font-size: 40px; line-height: 1; margin-bottom: 6px; }
+.prompt-head h2 { margin: 0 0 4px; }
+.prompt-head p { margin: 0; font-size: 15px; }
+.prompt-list { max-height: 50vh; overflow-y: auto; }
+.prompt-row { flex-wrap: wrap; }
+.prompt-row .item-body { cursor: default; }
+.prompt-row.unticked .item-title { color: var(--muted); }
+.prompt-choices { flex: 0 0 calc(100% - 52px - 16px); margin: 0 16px 12px 52px; }
+.prompt-choices button { font-size: 14px; min-height: 32px; }
+.prompt-actions { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; margin-top: 16px; }
+
+.settings-group { background: var(--fill); border-radius: 12px; overflow: hidden; }
+#settings-dialog .settings-group { background: var(--bg); }
+@media (prefers-color-scheme: dark) { #settings-dialog .settings-group { background: #2c2c2e; } }
+.settings-group.pad { padding: 4px 16px 16px; }
+.setting-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  margin: 0; padding: 6px 8px 6px 16px; min-height: 52px; font-weight: 400; font-size: 17px;
+}
+.setting-row + .setting-row { border-top: 0.5px solid var(--sep); }
+.setting-row input, .setting-row select { width: auto; min-height: 38px; background: var(--fill); }
+@media (prefers-color-scheme: dark) { .setting-row input, .setting-row select { background: #3a3a3c; } }
+.setting-row input[type=time] { min-width: 96px; text-align: center; }
+.settings-btn { margin-top: 0; }
+#settings-dialog .group-head { margin-top: 20px; }
+#password-form input { background: var(--surface); }
+@media (prefers-color-scheme: dark) { #password-form input { background: #3a3a3c; } }

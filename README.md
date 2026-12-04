@@ -11,8 +11,8 @@ A personal, single-user to-do list and calendar. It runs on your Windows PC and 
 | 3 | Routines (fixed + flexible) | ✅ Done |
 | 4 | Coming Up / This Week / This Month, early reminders | ✅ Done |
 | 5 | Goals | ✅ Done |
-| 6 | Evening/morning prompts, settings | ⏳ Next |
-| 7 | Auto-start on boot, Tailscale guide, backups | |
+| 6 | Evening/morning prompts, settings | ✅ Done |
+| 7 | Auto-start on boot, Tailscale guide, backups | ⏳ Next |
 
 ---
 
@@ -63,6 +63,19 @@ Your tasks are stored in `data\todo.db`, which is **not** in the download, so up
 (If you used `git clone`, just run `git pull` in the folder instead of steps 2–3.)
 
 ---
+
+## Testing Stage 6: unfinished-task prompts and settings
+
+These apply to one-off tasks and dated goal steps only (never routines, birthdays or other events).
+
+1. **Morning prompt ☀️**: when you first open the site on a new day and there are unfinished tasks from earlier days, a sheet asks **"Add these to today?"** with every task ticked. Tap the red button to bring them into Today.
+2. **Untick a task** to choose something else for it: **Leave it**, **New date** (opens the wheel), or **Delete**.
+3. **Evening prompt 🌙**: open the site after your end-of-day time (21:00 by default) with unfinished tasks due today, and it asks **"Move these to tomorrow?"**, with the same options.
+4. **Once a day**: each prompt shows at most once a day. This is remembered on the PC, so seeing it on your phone means it won't pop up again on your computer. **Not now** closes it without changes.
+5. **Review banner**: if you skip the morning prompt, Today shows "N unfinished from earlier days · **Review**", which reopens it whenever you like.
+6. **Settings (⚙)**: set the **End-of-day prompt** time and the default **early reminder for yearly dates** (or Off). Changes save straight away. Also here: All routines, Change password, Log out.
+
+Tip for testing the evening prompt now: set the end-of-day time to a few minutes from now, add a task for today, wait, then refresh.
 
 ## Testing Stage 5: goals
 

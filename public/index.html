@@ -153,8 +153,31 @@
       <button type="button" id="settings-close" class="icon-btn" aria-label="Close">✕</button>
     </div>
     <p class="muted">Logged in as <strong id="who"></strong></p>
-    <button type="button" id="routines-btn" class="block">All routines</button>
-    <form id="password-form">
+
+    <h3 class="group-head">Reminders</h3>
+    <div class="settings-group">
+      <label class="setting-row" for="set-eod">
+        <span>End-of-day prompt</span>
+        <input id="set-eod" type="time" step="300" required>
+      </label>
+      <label class="setting-row" for="set-yearly">
+        <span>Yearly dates show early</span>
+        <select id="set-yearly">
+          <option value="0">Off</option>
+          <option value="1">1 day before</option>
+          <option value="3">3 days before</option>
+          <option value="7">7 days before</option>
+          <option value="14">14 days before</option>
+        </select>
+      </label>
+    </div>
+    <p class="hint">After the end-of-day time, opening the app offers to move today's unfinished tasks to tomorrow. The early reminder is the default for new birthdays, anniversaries and other yearly dates (you can still change each one).</p>
+
+    <h3 class="group-head">Routines</h3>
+    <button type="button" id="routines-btn" class="block settings-btn">All routines</button>
+
+    <h3 class="group-head">Account</h3>
+    <form id="password-form" class="settings-group pad">
       <h3>Change password</h3>
       <label for="current">Current password</label>
       <input id="current" type="password" autocomplete="current-password" required>
@@ -163,7 +186,22 @@
       <button class="block" type="submit">Change password</button>
       <div id="pw-msg" role="status"></div>
     </form>
-    <button type="button" id="logout-btn" class="block danger">Log out</button>
+    <button type="button" id="logout-btn" class="block danger settings-btn">Log out</button>
+  </dialog>
+
+  <!-- Evening / morning: what to do with unfinished tasks -->
+  <dialog id="prompt-sheet" aria-labelledby="prompt-title">
+    <div class="prompt-head">
+      <div class="prompt-icon" id="prompt-icon" aria-hidden="true"></div>
+      <h2 id="prompt-title"></h2>
+      <p class="muted" id="prompt-sub"></p>
+    </div>
+    <ul id="prompt-list" class="list prompt-list"></ul>
+    <div class="error" id="prompt-error" role="alert"></div>
+    <div class="prompt-actions">
+      <button type="button" id="prompt-later">Not now</button>
+      <button type="button" id="prompt-confirm" class="primary"></button>
+    </div>
   </dialog>
 
   <!-- A day in the month calendar: everything on that day, plus quick add -->
