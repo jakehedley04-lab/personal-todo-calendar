@@ -355,7 +355,65 @@ function createGymStore(db, { now = () => Date.now() } = {}) {
     return db.prepare('DELETE FROM fitness_goals WHERE id = ?').run(id).changes > 0;
   }
 
+  // ---------- workouts (a named list of exercises, e.g. Leg day) ----------
+  const WORKOUT_EMOJIS = ['🏋️', '🦵', '💪', '🫁', '🔥', '🏃', '🧘', '⚡', '🍑', '🤸', '🚴', '🏊'];
+
+  function workouts() {
+    const ws = db.prepare('SELECT * FROM workouts ORDER BY position, id').all();
+    const links = db.prepare('SELECT * FROM workout_exercises ORDER BY position').all();
+    return ws.map((w) => ({
+      id: w.id, name: w.name, emoji: w.emoji,
+      exercise_ids: links.filter((l) => l.workout_id === w.id).map((l) => l.exercise_id),
+    }));
+  }
+  const getWorkout = (id) => workouts().find((w) => w.id === id) || null;
+
+  function cleanWorkout({ name, emoji, exercise_ids }, id) {
+    const n = cleanName(name);
+    if (db.prepare('SELECT 1 FROM workouts WHERE name = ? COLLATE NOCASE AND id != ?').get(n, id || 0)) {
+      throw new ValidationError('You already have a workout with that name.');
+    }
+    const e = emoji === undefined || emoji === null || emoji === '' ? '🏋️' : String(emoji);
+    if (!WORKOUT_EMOJIS.includes(e)) throw new ValidationError('Please choose one of the emojis.');
+    if (!Array.isArray(exercise_ids) || !exercise_ids.length) throw new ValidationError('Pick at least one exercise.');
+    const ids = [...new Set(exercise_ids.map(Number))];
+    for (const x of ids) if (!getExercise(x)) throw new ValidationError('One of those exercises no longer exists.');
+    return { name: n, emoji: e, ids };
+  }
+
+  function saveLinks(id, ids) {
+    db.prepare('DELETE FROM workout_exercises WHERE workout_id = ?').run(id);
+    ids.forEach((x, i) => db.prepare('INSERT INTO workout_exercises (workout_id, exercise_id, position) VALUES (?, ?, ?)').run(id, x, i));
+  }
+
+  function createWorkout(input) {
+    const c = cleanWorkout(input);
+    return transaction(() => {
+      const pos = db.prepare('SELECT COALESCE(MAX(position), 0) + 1 AS p FROM workouts').get().p;
+      const id = Number(db.prepare('INSERT INTO workouts (name, emoji, position, created_at) VALUES (?, ?, ?, ?)')
+        .run(c.name, c.emoji, pos, stamp()).lastInsertRowid);
+      saveLinks(id, c.ids);
+      return getWorkout(id);
+    });
+  }
+
+  function updateWorkout(id, input) {
+    const w = getWorkout(id);
+    if (!w) return null;
+    const c = cleanWorkout({ ...w, ...input }, id);
+    return transaction(() => {
+      db.prepare('UPDATE workouts SET name = ?, emoji = ? WHERE id = ?').run(c.name, c.emoji, id);
+      saveLinks(id, c.ids);
+      return getWorkout(id);
+    });
+  }
+
+  function removeWorkout(id) {
+    return db.prepare('DELETE FROM workouts WHERE id = ?').run(id).changes > 0;
+  }
+
   return {
+    workouts, createWorkout, updateWorkout, removeWorkout, WORKOUT_EMOJIS,
     exercises, getExercise, createExercise, updateExercise, removeExercise,
     setsFor, lastSession, best, addSets, updateSet, deleteSet, day, month,
     setWeight, deleteWeight, weights, latestWeight,

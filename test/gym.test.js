@@ -156,3 +156,24 @@ test('settings: kg or lb, rest timer length', () => {
   assert.throws(() => cleanSettings({ weight_unit: 'stone' }), /kg or lb/);
   assert.throws(() => cleanSettings({ rest_seconds: 5 }), /Rest time/);
 });
+
+test('workouts: a named, ordered list of exercises', () => {
+  const sq = gym.createExercise({ name: 'Squat', kind: 'weights' });
+  const lp = gym.createExercise({ name: 'Leg press', kind: 'weights' });
+  const lc = gym.createExercise({ name: 'Calf raise', kind: 'weights' });
+  const w = gym.createWorkout({ name: 'Leg day', emoji: '🦵', exercise_ids: [lp.id, sq.id, lp.id, lc.id] });
+  assert.deepEqual(w, { id: w.id, name: 'Leg day', emoji: '🦵', exercise_ids: [lp.id, sq.id, lc.id] }); // duplicates dropped, order kept
+  assert.throws(() => gym.createWorkout({ name: 'leg DAY', exercise_ids: [sq.id] }), /already have/);
+  assert.throws(() => gym.createWorkout({ name: 'Empty', exercise_ids: [] }), /at least one/);
+  assert.throws(() => gym.createWorkout({ name: 'Bad', exercise_ids: [999] }), /no longer exists/);
+  assert.throws(() => gym.createWorkout({ name: 'Odd', emoji: '🍕', exercise_ids: [sq.id] }), /emojis/);
+  const u = gym.updateWorkout(w.id, { exercise_ids: [sq.id, lc.id], name: 'Legs' });
+  assert.deepEqual(u.exercise_ids, [sq.id, lc.id]);
+  assert.equal(u.emoji, '🦵');
+  // deleting an exercise takes it out of workouts
+  gym.removeExercise(lc.id);
+  assert.deepEqual(gym.workouts()[0].exercise_ids, [sq.id]);
+  assert.equal(gym.removeWorkout(w.id), true);
+  assert.deepEqual(gym.workouts(), []);
+  assert.equal(gym.exercises().length, 2); // exercises themselves stay
+});

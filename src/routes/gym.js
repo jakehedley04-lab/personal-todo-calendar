@@ -14,7 +14,7 @@ function gymRouter({ gym, now }) {
   // Everything for the Gym page. ?date=YYYY-MM-DD (default today)
   r.get('/', (req, res) => {
     const date = dateOr(req.query.date);
-    res.json({ today: today(), date, exercises: gym.day(date), weights: gym.weights(), goals: gym.goals() });
+    res.json({ today: today(), date, exercises: gym.day(date), workouts: gym.workouts(), weights: gym.weights(), goals: gym.goals() });
   });
 
   r.post('/exercises', (req, res) => res.status(201).json({ exercise: gym.createExercise(req.body || {}) }));
@@ -56,6 +56,18 @@ function gymRouter({ gym, now }) {
   r.delete('/weights/:date', (req, res) => {
     if (!gym.deleteWeight(req.params.date)) return res.status(404).json({ error: 'No weight logged that day' });
     res.json({ ok: true, weights: gym.weights() });
+  });
+
+  // Workouts: { name, emoji, exercise_ids: [ids in order] }
+  r.post('/workouts', (req, res) => res.status(201).json({ workout: gym.createWorkout(req.body || {}) }));
+  r.patch('/workouts/:id', (req, res) => {
+    const w = idParam(req) && gym.updateWorkout(idParam(req), req.body || {});
+    if (!w) return res.status(404).json({ error: 'Workout not found' });
+    res.json({ workout: w });
+  });
+  r.delete('/workouts/:id', (req, res) => {
+    if (!idParam(req) || !gym.removeWorkout(idParam(req))) return res.status(404).json({ error: 'Workout not found' });
+    res.json({ ok: true });
   });
 
   r.post('/goals', (req, res) => res.status(201).json({ goal: gym.createGoal(req.body || {}) }));

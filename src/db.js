@@ -155,6 +155,22 @@ const MIGRATIONS = [
   );
   CREATE INDEX notes_date ON notes(date);
   `,
+  // 9: gym workouts - a named set of exercises (e.g. Leg day) to log together
+  `
+  CREATE TABLE workouts (
+    id         INTEGER PRIMARY KEY,
+    name       TEXT NOT NULL,
+    emoji      TEXT NOT NULL DEFAULT '🏋️',
+    position   INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL
+  );
+  CREATE TABLE workout_exercises (
+    workout_id  INTEGER NOT NULL REFERENCES workouts(id) ON DELETE CASCADE,
+    exercise_id INTEGER NOT NULL REFERENCES exercises(id) ON DELETE CASCADE,
+    position    INTEGER NOT NULL,
+    PRIMARY KEY (workout_id, exercise_id)
+  );
+  `,
 ];
 
 function openDb(dbPath) {

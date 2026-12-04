@@ -218,6 +218,7 @@ Tap the 🏋️ circle at the top left (tap it again to go back).
 5. **‹ ›** at the top lets you log a workout for an earlier day.
 6. **⏱️ Rest timer**: green **GO** while you do the set. Tap anywhere when you finish and it turns blue and counts down your rest (−15s / +15s / Skip). When it hits zero it beeps and goes green again. The screen stays on while it's open.
 7. **⚙ Settings → Gym**: kg or lb, and the rest time.
+10. **Workouts (e.g. 🦵 Leg day)**: tap **＋ New workout**, name it, pick an icon, and tap your exercises in the order you do them. At the gym, tap the workout: every exercise is laid out with last time's numbers already filled in, so you just adjust and tap **Add** for each. Its tile shows "✓ 2 of 4 done". Tap **Edit** in the workout to change or delete it (your exercises and history stay).
 8. **Body weight**: tap **⚖️ Log this week's weight** (it reminds you until you've weighed in this week, Monday–Sunday). You'll see your latest weight, the change since last time, a small trend line, and your history.
 9. **Goals**: tap **＋ Add goal**. Choose **Body weight** (e.g. get to 75 kg, or gain to 90 kg) or an **Exercise** (e.g. bench 100 kg; for bodyweight exercises it's reps, cardio is distance, holds are seconds). Each goal gets a bar that fills from left to right and changes from **red** through purple to **light blue** as you get closer. Tap a goal to change its target or starting point, or delete it.
 

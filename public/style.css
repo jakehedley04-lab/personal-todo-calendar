@@ -903,3 +903,35 @@ button.add-plus { flex: 0 0 30px; width: 30px; height: 30px; min-height: 30px; p
 .new-goal .ex-plus { width: 28px; height: 28px; flex: 0 0 28px; }
 #goal-sheet input, #goal-sheet textarea, #goal-sheet select { background: var(--surface); }
 @media (prefers-color-scheme: dark) { #goal-sheet input, #goal-sheet textarea, #goal-sheet select { background: #2c2c2e; } }
+
+/* ---------- Gym workouts ---------- */
+.ex-tile.workout { background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
+.wk-card { background: var(--surface); border-radius: 14px; padding: 12px 14px 4px; margin-top: 12px; border: 2px solid transparent; }
+@media (prefers-color-scheme: dark) { .wk-card { background: #2c2c2e; } .wk-card .step-row, .wk-card input { background: #1c1c1e; } }
+.wk-card.done { border-color: color-mix(in srgb, var(--ok) 70%, transparent); }
+.wk-head { display: flex; gap: 12px; align-items: flex-start; }
+.wk-num {
+  flex: 0 0 28px; height: 28px; border-radius: 50%; background: var(--fill); color: var(--muted);
+  display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; margin-top: 2px;
+}
+.wk-card.done .wk-num { background: var(--ok); color: #fff; }
+.wk-title { display: flex; flex-direction: column; min-width: 0; }
+.wk-title strong { font-size: 17px; }
+.wk-card .gym-entry { margin-top: 10px; }
+#gym-workout-sheet .rest-launch { margin-top: 4px; }
+.wb-emojis { display: flex; flex-wrap: wrap; gap: 6px; }
+.wb-emojis button { width: 44px; height: 44px; min-height: 44px; padding: 0; font-size: 22px; border-radius: 12px; background: var(--surface); border: 2px solid transparent; }
+@media (prefers-color-scheme: dark) { .wb-emojis button { background: #2c2c2e; } }
+.wb-emojis button[aria-checked=true] { border-color: var(--accent); }
+.wb-list { display: grid; gap: 6px; }
+.wb-ex {
+  display: flex; align-items: center; gap: 12px; text-align: left; font-weight: 500; background: var(--surface);
+  border-radius: 12px; padding: 8px 12px; border: 2px solid transparent;
+}
+@media (prefers-color-scheme: dark) { .wb-ex { background: #2c2c2e; } }
+.wb-ex[aria-pressed=true] { border-color: var(--accent); }
+.wb-order {
+  flex: 0 0 26px; height: 26px; border-radius: 50%; border: 2px solid var(--faint);
+  display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800;
+}
+.wb-ex[aria-pressed=true] .wb-order { background: var(--accent); border-color: var(--accent); color: #fff; }
