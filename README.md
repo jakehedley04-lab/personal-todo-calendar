@@ -157,7 +157,7 @@ Your data is in `data\todo.db`, which is **not** in the download, so updating ne
 ## Feature guide
 
 ### The basics
-- **Add**: type in "What needs doing?", then choose **Specific** (one-off, with Today / Tomorrow / Pick date), **Routine** (repeating) or **Goal**.
+- **Add**: type in "What needs doing?" and tap the red **＋** (or press Enter). That's a one-off **Task for today**. To change it, tap the **⚙ adjust** icon on the right of the box first: choose **Task** (Today / Tomorrow / Pick date, early reminder) or **Routine** (repeating). The options close, and go back to "Today task", whenever you switch tab, open the gym/diet/notes, or tap elsewhere.
 - **Tick** the circle to complete something; done items go to a collapsed **Done** section. Tap an item's name to edit or delete it.
 - **Tabs**: Today, Tomorrow, Coming Up, This Week, This Month, Goals.
 - **Routines**: set days (every day, days of the week, every few weeks, dates in the month, once a year) or **Flexible** (X times per week, with a counter that resets on Monday). Ticking a routine only completes that day; missed days never pile up. ⚙ → **All routines** lists them all.
@@ -178,7 +178,7 @@ Tip for testing the evening prompt now: set the end-of-day time to a few minutes
 
 ### Goals
 
-1. **Add a goal**: type e.g. "Run a half marathon", tap **Goal**. Optionally pick a **deadline** (wheel, with "No deadline" to clear), a **Remind me early** for the deadline, **steps** (type one and press Enter or Add; each can have its own date), and a **description**. Tap **Add**.
+1. **Add a goal**: on the **Goals** tab, tap **＋ New goal** and name it (e.g. "Run a half marathon"). Optionally pick a **deadline** (wheel, with "No deadline" to clear), a **Remind me early** for the deadline, **steps** (type one and press Enter or Add; each can have its own date), and a **description**. Tap **Add**.
 2. **Goals tab**: each goal is a card showing a progress bar, "1 of 4 steps", and a countdown ("10 days left" / "Due today" / "Overdue by 2 days" in red). Goals with the soonest deadline come first. Tap **Steps** to expand the list, tick steps, or add more at the bottom.
 3. **No steps?** The goal gets its own tick circle, so you can complete it directly. When every step is ticked, a **complete goal 🎉** button appears. Completed goals move to a collapsed **Completed** section.
 4. **Dated steps** show up in Today / Tomorrow / This Week / This Month / Coming Up like normal tasks, labelled "🎯 goal name".
@@ -238,7 +238,7 @@ Tap the 🥗 circle at the top left (tap it again to go back).
 
 ## Showing or hiding routines
 
-On **Today** and **Tomorrow**, the **↻ Routines** button shows or hides your repeating routines (e.g. Walk, Gym 0/3), so you can see just your one-off tasks. Birthdays and other dates always stay visible. The choice is remembered on all your devices.
+On **Today** and **Tomorrow**, the **↻ Show daily routines** switch at the top of the list shows or hides your repeating routines (e.g. Walk, Gym 0/3), so you can see just your one-off tasks. Birthdays and other dates always stay visible. The choice is remembered on all your devices.
 
 ## Goal deadline colours
 

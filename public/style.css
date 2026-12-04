@@ -874,3 +874,32 @@ a.btn {
 .event-main { display: flex; flex-direction: column; min-width: 0; }
 .event-title { font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
 .event-emoji { margin-right: 6px; }
+
+/* ---------- Add box with ⚙ options, routines switch, New goal ---------- */
+button.add-plus { flex: 0 0 30px; width: 30px; height: 30px; min-height: 30px; padding: 0; border-radius: 50%; background: var(--accent); }
+.add-row { padding-right: 6px; }
+.adjust-btn {
+  flex: 0 0 40px; width: 40px; height: 40px; min-height: 40px; padding: 0; border-radius: 50%;
+  background: transparent; display: inline-flex; align-items: center; justify-content: center;
+}
+.adjust-btn svg { width: 22px; height: 22px; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; }
+.adjust-btn svg circle { fill: var(--surface); }
+.adjust-btn.on { background: var(--fill); }
+.adjust-btn.on svg { stroke: var(--accent); }
+.add-summary { margin: -6px 14px 10px 56px; font-size: 13px; color: var(--muted); }
+
+.routine-switch {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  background: var(--surface); border-radius: 12px; padding: 8px 12px 8px 16px; margin-bottom: 10px; min-height: 52px;
+}
+.rs-text { display: flex; flex-direction: column; }
+.rs-text strong { font-weight: 600; font-size: 16px; }
+.rs-text small { color: var(--muted); font-size: 13px; }
+
+.new-goal {
+  width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 12px;
+  background: transparent; border: 2px dashed var(--faint); border-radius: 14px; min-height: 54px; color: var(--muted);
+}
+.new-goal .ex-plus { width: 28px; height: 28px; flex: 0 0 28px; }
+#goal-sheet input, #goal-sheet textarea, #goal-sheet select { background: var(--surface); }
+@media (prefers-color-scheme: dark) { #goal-sheet input, #goal-sheet textarea, #goal-sheet select { background: #2c2c2e; } }

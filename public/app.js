@@ -92,8 +92,7 @@
       document.querySelectorAll('.tabs [role=tab]').forEach((t) =>
         t.setAttribute('aria-selected', String(t === tab)));
       tab.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
-      // New tasks default to the day you're looking at.
-      if (!titleInput.value) setWhen(state.view === 'tomorrow' ? 'tomorrow' : 'today');
+      resetAdd(); // close the add options and go back to a Today task
       load();
     });
   });
@@ -155,16 +154,16 @@
     const list = el('ul', { class: 'list' }, data.items.map(renderItem));
     const parts = [];
     if (routineCount) {
-      parts.push(el('div', { class: 'day-tools' },
-        showRoutines ? null : el('span', { class: 'hint', text: `${routineCount} routine${routineCount > 1 ? 's' : ''} hidden` }),
-        el('button', {
-          type: 'button', class: 'pill-toggle', 'aria-pressed': String(showRoutines),
-          onclick: async () => {
-            state.settings.show_routines = showRoutines ? 0 : 1;
-            load(); // redraw straight away, then save
-            try { await send('PATCH', '/api/settings', { show_routines: state.settings.show_routines }); } catch (err) { toast(err.message); }
-          },
-        }, showRoutines ? '↻ Routines: shown' : '↻ Routines: hidden')));
+      const flip = async () => {
+        state.settings.show_routines = showRoutines ? 0 : 1;
+        load(); // redraw straight away, then save
+        try { await send('PATCH', '/api/settings', { show_routines: state.settings.show_routines }); } catch (err) { toast(err.message); }
+      };
+      parts.push(el('div', { class: 'routine-switch' },
+        el('span', { class: 'rs-text' },
+          el('strong', { id: 'rs-label', text: '↻ Show daily routines' }),
+          el('small', { text: showRoutines ? `${routineCount} on this list` : `${routineCount} hidden` })),
+        el('button', { type: 'button', role: 'switch', class: 'switch', 'aria-checked': String(showRoutines), 'aria-labelledby': 'rs-label', onclick: flip })));
     }
     if (data.overdue_count) {
       const n = data.overdue_count;
@@ -721,10 +720,11 @@
   function renderGoals(data) {
     const n = data.active.length;
     setHeader(n ? `${n} active goal${n > 1 ? 's' : ''}` : 'No active goals');
-    const parts = [];
+    const parts = [el('button', { type: 'button', class: 'new-goal', onclick: openGoalSheet },
+      el('span', { class: 'ex-plus', 'aria-hidden': 'true' }), el('span', { text: 'New goal' }))];
     if (!n) {
       parts.push(el('div', { class: 'empty' }, el('p', {
-        text: 'No goals yet. Type one in the box above, then choose Goal. You can add steps and a deadline.',
+        text: 'No goals yet. Tap ＋ New goal to add one, with steps and a deadline if you like.',
       })));
     }
     parts.push(...data.active.map(renderGoalCard));
@@ -832,28 +832,58 @@
   const titleInput = $('add-title');
   const addOptions = $('add-options');
 
+  // The options (Task/Routine, date, reminder) stay hidden until you tap the ⚙ adjust button.
   function showOptions(show) {
     addOptions.classList.toggle('hidden', !show);
+    $('add-adjust').setAttribute('aria-expanded', String(show));
+    $('add-adjust').classList.toggle('on', show);
+    updateSummary();
   }
-  titleInput.addEventListener('focus', () => showOptions(true));
-  titleInput.addEventListener('input', () => { if (titleInput.value) showOptions(true); });
+  /** Back to the default: a one-off task for today, options closed. */
+  function resetAdd() {
+    showOptions(false);
+    setType('specific');
+    setWhen('today');
+    $('add-remind').value = '';
+    addRoutineEditor.reset();
+    updateSummary();
+  }
+  /** Small line under the box saying where the task will go, while you type. */
+  function updateSummary() {
+    const show = !!titleInput.value.trim() && addOptions.classList.contains('hidden');
+    const sum = $('add-summary');
+    sum.hidden = !show;
+    if (!show) return;
+    const when = state.addType === 'routine' ? 'Routine'
+      : state.addWhen === 'today' ? 'Today' : state.addWhen === 'tomorrow' ? 'Tomorrow'
+        : formatDate(state.addWhen, { weekday: 'short', day: 'numeric', month: 'short' });
+    sum.textContent = state.addType === 'routine' ? 'Adds a routine. Tap ＋ or press Enter.'
+      : `Adds a task for ${when}. Tap ＋ or press Enter.`;
+  }
+  titleInput.addEventListener('input', updateSummary);
+  $('add-adjust').addEventListener('click', () => showOptions(addOptions.classList.contains('hidden')));
   $('add-cancel').addEventListener('click', () => {
     titleInput.value = '';
-    showOptions(false);
+    resetAdd();
     titleInput.blur();
   });
-
-  document.querySelectorAll('.seg [data-type]').forEach((b) => {
-    b.addEventListener('click', () => {
-      state.addType = b.dataset.type;
-      document.querySelectorAll('.seg [data-type]').forEach((x) =>
-        x.setAttribute('aria-checked', String(x === b)));
-      $('opt-specific').classList.toggle('hidden', state.addType !== 'specific');
-      $('opt-routine').classList.toggle('hidden', state.addType !== 'routine');
-      $('opt-goal').classList.toggle('hidden', state.addType !== 'goal');
-      $('add-btn').disabled = false;
-    });
+  // Tapping anywhere else on the page closes the options (pop-ups like the date wheel don't count).
+  // Done on 'click' (not on touch-down) so the page doesn't shift under your finger mid-tap.
+  document.addEventListener('click', (e) => {
+    if (addOptions.classList.contains('hidden')) return;
+    if (e.target.closest('#add-form') || e.target.closest('dialog')) return;
+    resetAdd();
   });
+
+  function setType(type) {
+    state.addType = type;
+    document.querySelectorAll('#add-form .seg [data-type]').forEach((x) =>
+      x.setAttribute('aria-checked', String(x.dataset.type === type)));
+    $('opt-specific').classList.toggle('hidden', type !== 'specific');
+    $('opt-routine').classList.toggle('hidden', type !== 'routine');
+  }
+  document.querySelectorAll('#add-form .seg [data-type]').forEach((b) =>
+    b.addEventListener('click', () => setType(b.dataset.type)));
 
   function setWhen(when) {
     state.addWhen = when;
@@ -879,8 +909,6 @@
     const title = titleInput.value.trim();
     if (!title) { titleInput.focus(); return; }
     if (state.addType === 'routine') return addRoutine(title);
-    if (state.addType === 'goal') return addGoal(title);
-    if (state.addType !== 'specific') return;
     const btn = $('add-btn');
     btn.disabled = true;
     try {
@@ -892,8 +920,7 @@
       });
       // Clear the box for the next task (unless you've already started typing one).
       if (titleInput.value.trim() === title) titleInput.value = '';
-      $('add-remind').value = '';
-      setWhen(state.view === 'tomorrow' ? 'tomorrow' : 'today'); // back to the default day
+      resetAdd(); // back to a Today task
       titleInput.focus();
       const shownDate = state.view === 'today' ? state.today : state.view === 'tomorrow' ? state.tomorrow : null;
       if (item.date !== shownDate) {
@@ -952,8 +979,24 @@
     renderGoalDrafts();
   }
 
+  const goalSheet = $('goal-sheet');
+  function openGoalSheet() {
+    resetGoalForm();
+    $('goal-title').value = '';
+    $('goal-error').textContent = '';
+    goalSheet.showModal();
+    setTimeout(() => $('goal-title').focus(), 60);
+  }
+  $('goal-cancel').addEventListener('click', () => goalSheet.close());
+  $('goal-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const t = $('goal-title').value.trim();
+    if (!t) { $('goal-error').textContent = 'Please name your goal.'; return; }
+    addGoal(t);
+  });
+
   async function addGoal(title) {
-    const btn = $('add-btn');
+    const btn = $('goal-save');
     btn.disabled = true;
     // A step typed but not yet added still counts.
     if ($('goal-step-input').value.trim()) addGoalDraft();
@@ -965,13 +1008,13 @@
         notes: $('goal-notes').value,
         steps: goalDrafts.map((d) => ({ title: d.title, due_date: d.field.value || null })),
       });
-      if (titleInput.value.trim() === title) titleInput.value = '';
       const n = goalDrafts.length;
+      goalSheet.close();
       resetGoalForm();
       toast(`🎯 Goal added${n ? ` with ${n} step${n > 1 ? 's' : ''}` : ''}`);
       load();
     } catch (err) {
-      toast(err.message);
+      $('goal-error').textContent = err.message;
     } finally {
       btn.disabled = false;
     }
@@ -984,7 +1027,7 @@
       const { rule, remind_days_before } = addRoutineEditor.get();
       const res = await send('POST', '/api/tasks', { type: 'routine', title, rule, remind_days_before });
       if (titleInput.value.trim() === title) titleInput.value = '';
-      addRoutineEditor.reset();
+      resetAdd();
       titleInput.focus();
       toast(`Routine added: ${res.rule_text}`);
       load();
@@ -1276,6 +1319,7 @@
   // ---------- settings ----------
   const settingsDialog = $('settings-dialog');
   $('settings-btn').addEventListener('click', () => {
+    resetAdd();
     $('set-eod').value = state.settings.end_of_day_time || '21:00';
     $('set-yearly').value = String(state.settings.yearly_remind_default || 0);
     $('set-unit').value = state.settings.weight_unit || 'kg';
@@ -1358,6 +1402,7 @@
       }
     }
     window.scrollTo(0, 0);
+    resetAdd();
     return state.page === 'home' ? load() : refreshPage();
   }
   window.addEventListener('hashchange', route);

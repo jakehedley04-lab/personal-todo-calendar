@@ -41,18 +41,21 @@
       <button type="button" id="quick-note-btn" class="quick-note"><span aria-hidden="true">✏️</span> Quick note</button>
     </div>
 
-    <!-- Add a task -->
+    <!-- Add a task: type and tap ＋ (or Enter) for a Today task; ⚙ opens the options -->
     <form id="add-form" class="add-card" autocomplete="off">
       <div class="add-row">
-        <span class="add-plus" aria-hidden="true"></span>
+        <button type="submit" id="add-go" class="add-plus" aria-label="Add task"></button>
         <input id="add-title" class="add-input" type="text" placeholder="What needs doing?"
                maxlength="200" enterkeyhint="done" aria-label="New task">
+        <button type="button" id="add-adjust" class="adjust-btn" aria-label="Task options" aria-expanded="false" aria-controls="add-options">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg>
+        </button>
       </div>
+      <p id="add-summary" class="add-summary" hidden></p>
       <div id="add-options" class="add-options hidden">
-        <div class="seg" role="radiogroup" aria-label="Type">
-          <button type="button" role="radio" data-type="specific" aria-checked="true">Specific</button>
+        <div class="seg seg-2" role="radiogroup" aria-label="Type">
+          <button type="button" role="radio" data-type="specific" aria-checked="true">Task</button>
           <button type="button" role="radio" data-type="routine" aria-checked="false">Routine</button>
-          <button type="button" role="radio" data-type="goal" aria-checked="false">Goal</button>
         </div>
 
         <div id="opt-specific">
@@ -73,28 +76,6 @@
           </select>
         </div>
         <div id="opt-routine" class="hidden"></div>
-        <div id="opt-goal" class="hidden">
-          <label class="small-label" for="goal-deadline">Deadline (optional)</label>
-          <div id="goal-deadline-field"></div>
-          <div id="goal-remind-wrap" class="hidden">
-            <label for="goal-remind" class="small-label">Remind me early</label>
-            <select id="goal-remind">
-              <option value="">No early reminder</option>
-              <option value="1">1 day before</option>
-              <option value="3">3 days before</option>
-              <option value="7">7 days before</option>
-              <option value="14">14 days before</option>
-            </select>
-          </div>
-          <label class="small-label" for="goal-step-input">Steps (optional)</label>
-          <ul id="goal-steps" class="step-drafts"></ul>
-          <div class="input-row">
-            <input id="goal-step-input" type="text" maxlength="200" placeholder="Add a step, e.g. Buy running shoes" enterkeyhint="enter">
-            <button type="button" id="goal-step-add">Add</button>
-          </div>
-          <label class="small-label" for="goal-notes">Description (optional)</label>
-          <textarea id="goal-notes" rows="2" maxlength="2000" placeholder="Why it matters, notes…"></textarea>
-        </div>
 
         <div class="add-actions">
           <button type="button" id="add-cancel">Cancel</button>
@@ -279,6 +260,40 @@
       <button type="button" id="prompt-later">Not now</button>
       <button type="button" id="prompt-confirm" class="primary"></button>
     </div>
+  </dialog>
+
+  <!-- New goal (from the ＋ on the Goals tab) -->
+  <dialog id="goal-sheet" class="gym-sheet" aria-labelledby="goal-sheet-title">
+    <form id="goal-form" autocomplete="off">
+      <div class="sheet-head">
+        <button type="button" id="goal-cancel" class="link-btn">Cancel</button>
+        <div class="sheet-title"><strong id="goal-sheet-title">New goal</strong></div>
+        <button type="submit" id="goal-save" class="link-btn strong">Add</button>
+      </div>
+      <label class="small-label" for="goal-title">Goal</label>
+      <input id="goal-title" type="text" maxlength="200" placeholder="e.g. Run a half marathon" required>
+      <label class="small-label" for="goal-deadline">Deadline (optional)</label>
+      <div id="goal-deadline-field"></div>
+      <div id="goal-remind-wrap" class="hidden">
+        <label for="goal-remind" class="small-label">Remind me early</label>
+        <select id="goal-remind">
+          <option value="">No early reminder</option>
+          <option value="1">1 day before</option>
+          <option value="3">3 days before</option>
+          <option value="7">7 days before</option>
+          <option value="14">14 days before</option>
+        </select>
+      </div>
+      <label class="small-label" for="goal-step-input">Steps (optional)</label>
+      <ul id="goal-steps" class="step-drafts"></ul>
+      <div class="input-row">
+        <input id="goal-step-input" type="text" maxlength="200" placeholder="Add a step, e.g. Buy running shoes" enterkeyhint="enter">
+        <button type="button" id="goal-step-add">Add</button>
+      </div>
+      <label class="small-label" for="goal-notes">Description (optional)</label>
+      <textarea id="goal-notes" rows="2" maxlength="2000" placeholder="Why it matters, notes…"></textarea>
+      <div class="error" id="goal-error" role="alert"></div>
+    </form>
   </dialog>
 
   <!-- A day in the month calendar: everything on that day, plus quick add -->
