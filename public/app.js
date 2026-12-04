@@ -48,6 +48,16 @@
     toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
   }
 
+  // Kinds of dates/events. Birthdays and anniversaries repeat every year by default.
+  const CATS = {
+    birthday: { emoji: '🎂', label: 'Birthday', yearly: true, placeholder: "Whose birthday? e.g. Mum's birthday" },
+    anniversary: { emoji: '💍', label: 'Anniversary', yearly: true, placeholder: 'e.g. Our anniversary' },
+    holiday: { emoji: '🏖️', label: 'Holiday', yearly: false, placeholder: 'e.g. Christmas, or Trip to Spain' },
+    concert: { emoji: '🎵', label: 'Concert', yearly: false, placeholder: 'e.g. Arctic Monkeys at the O2' },
+    event: { emoji: '📅', label: 'Event', yearly: false, placeholder: 'e.g. Wedding, birthday party' },
+    task: { emoji: '✅', label: 'Task', placeholder: 'What needs doing?' },
+  };
+
   // ---------- state ----------
   const state = {
     view: 'today',
@@ -144,7 +154,8 @@
     box.replaceChildren(...parts);
   }
 
-  function renderItem(item) {
+  function renderItem(item, opts = {}) {
+    if (typeof opts === 'number') opts = {}; // when used directly in .map()
     const meta = [];
     const badges = [];
     if (item.kind === 'routine') {
@@ -153,21 +164,28 @@
       } else {
         meta.push('↻ ' + item.rule_text);
       }
-      if (item.yearly) badges.push(el('span', { class: 'badge tag', text: 'Yearly' }));
+      if (item.yearly && !item.category) badges.push(el('span', { class: 'badge tag', text: 'Yearly' }));
     } else if (item.remind_days_before) {
       meta.push(`Remind ${item.remind_days_before}d early`);
     }
     if (item.notes) meta.push('Has notes');
-    return el('li', { class: 'item' + (item.done ? ' is-done' : ''), 'data-key': item.key },
-      el('button', {
+    const cat = item.category && CATS[item.category];
+    if (cat) badges.unshift(el('span', { class: 'badge tag', text: cat.label }));
+    const onOpen = () => (opts.onOpen ? opts.onOpen(item) : openEdit(item.id));
+    // Birthdays, concerts etc. aren't ticked off: show their icon instead of a tick circle.
+    const left = cat
+      ? el('span', { class: 'item-icon', 'aria-hidden': 'true', text: cat.emoji })
+      : el('button', {
         type: 'button',
         class: 'check',
         role: 'checkbox',
         'aria-checked': String(item.done),
         'aria-label': (item.done ? 'Untick ' : 'Tick ') + item.title,
-        onclick: (e) => toggleDone(item, e.currentTarget),
-      }, el('span', { class: 'tick', 'aria-hidden': 'true' })),
-      el('button', { type: 'button', class: 'item-body', onclick: () => openEdit(item.id) },
+        onclick: (e) => toggleDone(item, e.currentTarget, opts.afterToggle),
+      }, el('span', { class: 'tick', 'aria-hidden': 'true' }));
+    return el('li', { class: 'item' + (item.done ? ' is-done' : ''), 'data-key': item.key },
+      left,
+      el('button', { type: 'button', class: 'item-body', onclick: onOpen },
         el('span', { class: 'item-title' }, item.title, badges.length ? ' ' : null, badges),
         meta.length ? el('span', { class: 'item-meta', text: meta.join(' · ') }) : null));
   }
@@ -184,7 +202,9 @@
     }
     $('view').replaceChildren(el('ul', { class: 'list' }, data.items.map((item) => {
       const badges = [];
-      if (item.yearly) badges.push(el('span', { class: 'badge tag', text: 'Yearly' }));
+      const cat = item.category && CATS[item.category];
+      if (cat) badges.push(el('span', { class: 'badge tag', text: `${cat.emoji} ${cat.label}` }));
+      else if (item.yearly) badges.push(el('span', { class: 'badge tag', text: 'Yearly' }));
       if (item.early) badges.push(el('span', { class: 'badge early', text: 'Reminder' }));
       const meta = [shortDate(item.date)];
       if (item.kind === 'routine') meta.push('↻ ' + item.rule_text);
@@ -218,7 +238,7 @@
 
   // ----- This Month: calendar grid (Mon-Sun) with dots, then the tapped day's items -----
   const DOW = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-  const dotClass = (i) => 'dot ' + (i.kind === 'task' ? 'blue' : i.yearly ? 'orange' : 'green') + (i.done ? ' done' : '');
+  const dotClass = (i) => 'dot ' + (i.category || i.yearly ? 'orange' : i.kind === 'task' ? 'blue' : 'green') + (i.done ? ' done' : '');
   function shiftMonth(month, n) {
     let [y, m] = month.split('-').map(Number);
     m += n;
@@ -247,7 +267,7 @@
       cells.push(el('button', {
         type: 'button', class: cls.join(' '), 'aria-pressed': String(day.date === state.selectedDate),
         'aria-label': formatDate(day.date) + (day.items.length ? `, ${day.items.length} item${day.items.length > 1 ? 's' : ''}` : ''),
-        onclick: () => { state.selectedDate = day.date; renderMonth(data); },
+        onclick: () => { state.selectedDate = day.date; renderMonth(data); openDaySheet(day.date); },
       },
       el('span', { class: 'num', text: String(i + 1) }),
       el('span', { class: 'dots', 'aria-hidden': 'true' }, day.items.slice(0, 3).map((it) => el('span', { class: dotClass(it) })))));
@@ -268,21 +288,139 @@
       DOW.map((d, i) => el('span', { class: 'cal-dow' + (i >= 5 ? ' weekend' : ''), text: d })),
       cells);
 
-    const sel = data.days.find((d) => d.date === state.selectedDate);
-    const label = sel.date === data.today ? `Today · ${shortDate(sel.date)}` : formatDate(sel.date);
-    $('view').replaceChildren(nav, grid, groupHead(label),
-      sel.items.length ? el('ul', { class: 'list' }, sel.items.map(renderItem))
-        : el('p', { class: 'nothing', text: 'Nothing planned' }));
+    state.monthData = data;
+    const legend = el('p', { class: 'cal-legend' },
+      el('span', { class: 'dot blue' }), ' Tasks ', el('span', { class: 'dot orange' }), ' Dates & events ',
+      el('span', { class: 'dot green' }), ' Routines');
+    $('view').replaceChildren(nav, grid, legend, el('p', { class: 'hint center', text: 'Tap a day to see everything on it, or to add a birthday, event or task.' }));
+    if (daySheet.open && daySheetDate) renderDaySheet(daySheetDate);
   }
 
-  async function toggleDone(item, button) {
+  // ----- Day sheet: tap a day in the month to see it in a pop-up, with + to add -----
+  const daySheet = $('day-sheet');
+  let daySheetDate = null;
+  let dayKind = 'birthday';
+
+  function openDaySheet(date) {
+    daySheetDate = date;
+    showDayPanel('list');
+    renderDaySheet(date);
+    if (!daySheet.open) daySheet.showModal();
+  }
+
+  function relativeLabel(date) {
+    if (!state.today) return '';
+    const n = Math.round((new Date(date + 'T00:00:00Z') - new Date(state.today + 'T00:00:00Z')) / 86400000);
+    if (n === 0) return 'Today';
+    if (n === 1) return 'Tomorrow';
+    if (n === -1) return 'Yesterday';
+    return n > 0 ? `In ${n} days` : `${-n} days ago`;
+  }
+
+  function renderDaySheet(date) {
+    const day = state.monthData && state.monthData.days.find((d) => d.date === date);
+    const items = day ? day.items : [];
+    $('day-title').textContent = formatDate(date, { weekday: 'long', day: 'numeric', month: 'long' });
+    $('day-sub').textContent = relativeLabel(date);
+    const groups = [
+      ['Dates & events', items.filter((i) => i.category || i.yearly)],
+      ['Tasks', items.filter((i) => i.kind === 'task' && !i.category && i.type === 'specific')],
+      ['Goals', items.filter((i) => i.type === 'goal' || i.type === 'step')],
+      ['Routines', items.filter((i) => i.kind === 'routine' && !i.yearly && !i.category)],
+    ];
+    const opts = {
+      onOpen: (item) => { editReturnTo = 'day'; daySheet.close(); openEdit(item.id); },
+      afterToggle: () => load(),
+    };
+    const parts = [];
+    for (const [name, list] of groups) {
+      if (!list.length) continue;
+      parts.push(groupHead(name), el('ul', { class: 'list' }, list.map((i) => renderItem(i, opts))));
+    }
+    if (!parts.length) {
+      parts.push(el('div', { class: 'empty' },
+        el('p', { text: 'Nothing on this day.' }),
+        el('button', { type: 'button', class: 'primary', onclick: () => showDayPanel('add') }, 'Add something')));
+    }
+    $('day-sections').replaceChildren(...parts);
+  }
+
+  function showDayPanel(which) {
+    $('day-list-panel').classList.toggle('hidden', which !== 'list');
+    $('day-add-panel').classList.toggle('hidden', which !== 'add');
+    if (which === 'add') {
+      $('day-add-sub').textContent = formatDate(daySheetDate, { weekday: 'short', day: 'numeric', month: 'short' });
+      $('day-name').value = '';
+      $('day-error').textContent = '';
+      setDayKind(dayKind);
+      setTimeout(() => $('day-name').focus(), 50);
+    }
+  }
+
+  function setDayKind(kind) {
+    dayKind = kind;
+    const c = CATS[kind];
+    document.querySelectorAll('.kind-grid [data-kind]').forEach((b) =>
+      b.setAttribute('aria-checked', String(b.dataset.kind === kind)));
+    $('day-name').placeholder = c.placeholder;
+    $('day-repeat-row').classList.toggle('hidden', kind === 'task');
+    setRepeat(kind !== 'task' && c.yearly);
+    $('day-remind').value = kind === 'task' ? '' : String(state.settings.yearly_remind_default || 7);
+  }
+  function setRepeat(on) {
+    $('day-repeat').setAttribute('aria-checked', String(on));
+    const md = daySheetDate ? formatDate(daySheetDate, { day: 'numeric', month: 'long' }) : '';
+    $('day-hint').textContent = dayKind === 'task' ? 'A one-off task due on this day.'
+      : on ? `Shows every year on ${md}.` : 'Just this once.';
+  }
+  document.querySelectorAll('.kind-grid [data-kind]').forEach((b) =>
+    b.addEventListener('click', () => { setDayKind(b.dataset.kind); $('day-name').focus(); }));
+  $('day-repeat').addEventListener('click', () =>
+    setRepeat($('day-repeat').getAttribute('aria-checked') !== 'true'));
+  $('day-add').addEventListener('click', () => showDayPanel('add'));
+  $('day-back').addEventListener('click', () => showDayPanel('list'));
+  $('day-close').addEventListener('click', () => daySheet.close());
+
+  $('day-add-panel').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const title = $('day-name').value.trim();
+    if (!title) { $('day-error').textContent = 'Please enter a name.'; $('day-name').focus(); return; }
+    const date = daySheetDate;
+    const remind = $('day-remind').value || null;
+    const repeat = dayKind !== 'task' && $('day-repeat').getAttribute('aria-checked') === 'true';
+    let body;
+    if (dayKind === 'task') {
+      body = { type: 'specific', title, due_date: date, remind_days_before: remind };
+    } else if (repeat) {
+      const [, m, d] = date.split('-').map(Number);
+      body = {
+        type: 'routine', title, category: dayKind, remind_days_before: remind,
+        rule: { mode: 'fixed', frequency: 'yearly', year_month: m, year_day: d, start_date: date },
+      };
+    } else {
+      body = { type: 'specific', title, category: dayKind, due_date: date, remind_days_before: remind };
+    }
+    $('day-save').disabled = true;
+    try {
+      await send('POST', '/api/tasks', body);
+      toast(`${CATS[dayKind].emoji} Added`);
+      showDayPanel('list');
+      await load(); // refreshes the grid and this sheet
+    } catch (err) {
+      $('day-error').textContent = err.message;
+    } finally {
+      $('day-save').disabled = false;
+    }
+  });
+
+  async function toggleDone(item, button, after) {
     const done = !item.done;
     // Show the change straight away, then save.
     button.setAttribute('aria-checked', String(done));
     button.closest('.item').classList.toggle('is-done', done);
     try {
       await send('POST', `/api/tasks/${item.id}/done`, { done, date: item.date });
-      setTimeout(load, done ? 350 : 0); // brief pause so you see the tick
+      setTimeout(after || load, done ? 350 : 0); // brief pause so you see the tick
     } catch (err) {
       toast(err.message);
       load();
@@ -405,6 +543,14 @@
       $('edit-specific').classList.toggle('hidden', isRoutine);
       $('edit-routine').classList.toggle('hidden', !isRoutine);
       $('edit-title').value = task.title;
+      // "Kind" (task / birthday / concert...) for one-off items and yearly routines.
+      const yearly = isRoutine && rule.mode === 'fixed' && rule.frequency === 'yearly';
+      const showKind = task.type === 'specific' || yearly;
+      $('edit-category-row').classList.toggle('hidden', !showKind);
+      $('edit-category').options[0].textContent = isRoutine ? 'Plain yearly date' : 'Task';
+      $('edit-category').value = task.category || 'task';
+      $('edit-date-label').textContent = task.category ? 'Date' : 'Due date';
+      if (task.category) $('edit-heading').textContent = `Edit ${CATS[task.category].label.toLowerCase()}`;
       if (isRoutine) {
         editRoutineEditor.set(rule, task.remind_days_before);
       } else {
@@ -424,6 +570,7 @@
     e.preventDefault();
     try {
       const body = { title: $('edit-title').value, notes: $('edit-notes').value };
+      if (!$('edit-category-row').classList.contains('hidden')) body.category = $('edit-category').value;
       if (editingType === 'routine') {
         Object.assign(body, editRoutineEditor.get());
       } else {
@@ -459,6 +606,10 @@
 
   editDialog.addEventListener('close', () => {
     if (editReturnTo === 'routines') { editReturnTo = null; openRoutines(); }
+    if (editReturnTo === 'day') {
+      editReturnTo = null;
+      load().then(() => { if (daySheetDate) openDaySheet(daySheetDate); });
+    }
   });
 
   // ---------- all routines ----------

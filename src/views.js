@@ -12,6 +12,8 @@ function taskItem(t) {
     date: t.due_date,
     notes: t.notes,
     remind_days_before: t.remind_days_before,
+    category: t.category,
+    event: !!t.category, // a one-off event (concert etc.): shown with an icon, not ticked
     done: t.done,
   };
 }
@@ -32,6 +34,7 @@ function routineItem({ task, rule }, date, done, extra = {}) {
     frequency: rule.frequency,
     rule_text: describeRule(rule),
     yearly: rule.frequency === 'yearly',
+    category: task.category,
     ...extra,
   };
 }

@@ -4,6 +4,13 @@ const { ValidationError } = require('./errors');
 const { normalizeRule, occursOn, isActive } = require('./recurrence');
 
 const REMIND_OPTIONS = [1, 3, 7, 14];
+const CATEGORIES = ['birthday', 'anniversary', 'holiday', 'concert', 'event'];
+
+function cleanCategory(c) {
+  if (c === undefined || c === null || c === '' || c === 'task') return null;
+  if (!CATEGORIES.includes(c)) throw new ValidationError('Unknown kind of event.');
+  return c;
+}
 const MAX_TITLE = 200;
 const MAX_NOTES = 2000;
 
@@ -43,6 +50,7 @@ function rowToTask(r) {
     deadline: r.deadline,
     remind_days_before: r.remind_days_before,
     notes: r.notes,
+    category: r.category || null,
     parent_goal_id: r.parent_goal_id,
     created_at: r.created_at,
     completed_at: r.completed_at,
@@ -100,6 +108,8 @@ function createTaskStore(db, { now = () => Date.now(), settings } = {}) {
       rule.start_date, rule.end_date);
   }
 
+  const isYearly = (rule) => rule.mode === 'fixed' && rule.frequency === 'yearly';
+
   // Early reminders only apply to yearly routines.
   const routineRemind = (rule, value) => {
     if (rule.mode !== 'fixed' || rule.frequency !== 'yearly') return null;
@@ -108,25 +118,28 @@ function createTaskStore(db, { now = () => Date.now(), settings } = {}) {
 
   // ---------- specific tasks ----------
 
-  function createSpecific({ title, due_date, remind_days_before, notes }) {
+  /** A one-off task, or a one-off event (concert etc.) when a category is given. */
+  function createSpecific({ title, due_date, remind_days_before, notes, category }) {
     const r = db.prepare(
-      `INSERT INTO tasks (type, title, due_date, remind_days_before, notes, created_at)
-       VALUES ('specific', ?, ?, ?, ?, ?)`
-    ).run(cleanTitle(title), cleanDate(due_date, 'due date'), cleanRemind(remind_days_before), cleanNotes(notes), nowStamp());
+      `INSERT INTO tasks (type, title, due_date, remind_days_before, notes, category, created_at)
+       VALUES ('specific', ?, ?, ?, ?, ?, ?)`
+    ).run(cleanTitle(title), cleanDate(due_date, 'due date'), cleanRemind(remind_days_before), cleanNotes(notes),
+      cleanCategory(category), nowStamp());
     return get(Number(r.lastInsertRowid));
   }
 
   // ---------- routines ----------
 
-  function createRoutine({ title, rule, remind_days_before, notes }, today) {
+  function createRoutine({ title, rule, remind_days_before, notes, category }, today) {
     const clean = normalizeRule(rule, today);
     const t = cleanTitle(title);
     const n = cleanNotes(notes);
     const remind = routineRemind(clean, remind_days_before);
+    const cat = isYearly(clean) ? cleanCategory(category) : null; // only yearly dates have a category
     return transaction(() => {
       const r = db.prepare(
-        `INSERT INTO tasks (type, title, remind_days_before, notes, created_at) VALUES ('routine', ?, ?, ?, ?)`
-      ).run(t, remind, n, nowStamp());
+        `INSERT INTO tasks (type, title, remind_days_before, notes, category, created_at) VALUES ('routine', ?, ?, ?, ?, ?)`
+      ).run(t, remind, n, cat, nowStamp());
       const id = Number(r.lastInsertRowid);
       saveRule(id, clean);
       return id;
@@ -196,8 +209,19 @@ function createTaskStore(db, { now = () => Date.now(), settings } = {}) {
         sets.push('remind_days_before = ?');
         vals.push(routineRemind(rule, 'remind_days_before' in fields ? fields.remind_days_before : task.remind_days_before));
       }
-    } else if ('remind_days_before' in fields) {
-      sets.push('remind_days_before = ?'); vals.push(cleanRemind(fields.remind_days_before));
+      if ('category' in fields || newRule) {
+        sets.push('category = ?');
+        vals.push(isYearly(rule) ? cleanCategory('category' in fields ? fields.category : task.category) : null);
+      }
+    } else {
+      if ('remind_days_before' in fields) {
+        sets.push('remind_days_before = ?'); vals.push(cleanRemind(fields.remind_days_before));
+      }
+      if ('category' in fields && task.type === 'specific') {
+        const cat = cleanCategory(fields.category);
+        sets.push('category = ?'); vals.push(cat);
+        if (cat) { sets.push('completed_at = ?'); vals.push(null); } // events aren't ticked
+      }
     }
     if ('due_date' in fields) {
       if (task.type !== 'specific' && task.type !== 'step') throw new ValidationError('This item has no due date.');
@@ -216,6 +240,8 @@ function createTaskStore(db, { now = () => Date.now(), settings } = {}) {
     if (!task) return null;
     if (task.type === 'routine') {
       setRoutineDone(task, date, done);
+    } else if (task.type === 'specific' && task.category) {
+      throw new ValidationError('Events don\'t need ticking off.');
     } else {
       db.prepare('UPDATE tasks SET completed_at = ? WHERE id = ?').run(done ? nowStamp() : null, id);
     }
@@ -246,4 +272,4 @@ function createTaskStore(db, { now = () => Date.now(), settings } = {}) {
   };
 }
 
-module.exports = { createTaskStore, ValidationError, REMIND_OPTIONS };
+module.exports = { createTaskStore, ValidationError, REMIND_OPTIONS, CATEGORIES };

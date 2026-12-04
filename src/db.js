@@ -66,6 +66,11 @@ const MIGRATIONS = [
   );
   CREATE INDEX routine_completions_date ON routine_completions(date);
   `,
+  // 4: event categories (birthday, anniversary, holiday, concert, event).
+  // A specific task with a category is a one-off event; a yearly routine with one is a yearly date.
+  `
+  ALTER TABLE tasks ADD COLUMN category TEXT;
+  `,
 ];
 
 function openDb(dbPath) {

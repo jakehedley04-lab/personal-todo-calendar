@@ -81,8 +81,19 @@
       <h2 id="edit-heading">Edit task</h2>
       <label for="edit-title">Name</label>
       <input id="edit-title" type="text" maxlength="200" required>
+      <div id="edit-category-row" class="hidden">
+        <label for="edit-category">Kind</label>
+        <select id="edit-category">
+          <option value="task">Task</option>
+          <option value="birthday">🎂 Birthday</option>
+          <option value="anniversary">💍 Anniversary</option>
+          <option value="holiday">🏖️ Holiday</option>
+          <option value="concert">🎵 Concert</option>
+          <option value="event">📅 Event</option>
+        </select>
+      </div>
       <div id="edit-specific">
-        <label for="edit-date">Due date</label>
+        <label for="edit-date" id="edit-date-label">Due date</label>
         <div id="edit-date-field"></div>
         <label for="edit-remind">Remind me early</label>
         <select id="edit-remind">
@@ -124,6 +135,50 @@
       <div id="pw-msg" role="status"></div>
     </form>
     <button type="button" id="logout-btn" class="block danger">Log out</button>
+  </dialog>
+
+  <!-- A day in the month calendar: everything on that day, plus quick add -->
+  <dialog id="day-sheet" aria-labelledby="day-title">
+    <div id="day-list-panel">
+      <div class="sheet-head">
+        <button type="button" id="day-close" class="link-btn">Close</button>
+        <div class="sheet-title"><strong id="day-title"></strong><span id="day-sub"></span></div>
+        <button type="button" id="day-add" class="round-add" aria-label="Add something to this day"></button>
+      </div>
+      <div id="day-sections"></div>
+    </div>
+
+    <form id="day-add-panel" class="hidden" autocomplete="off">
+      <div class="sheet-head">
+        <button type="button" id="day-back" class="link-btn">Back</button>
+        <div class="sheet-title"><strong>Add</strong><span id="day-add-sub"></span></div>
+        <button type="submit" id="day-save" class="link-btn strong">Add</button>
+      </div>
+      <div class="kind-grid" role="radiogroup" aria-label="What is it?">
+        <button type="button" role="radio" data-kind="birthday"><span aria-hidden="true">🎂</span>Birthday</button>
+        <button type="button" role="radio" data-kind="anniversary"><span aria-hidden="true">💍</span>Anniversary</button>
+        <button type="button" role="radio" data-kind="holiday"><span aria-hidden="true">🏖️</span>Holiday</button>
+        <button type="button" role="radio" data-kind="concert"><span aria-hidden="true">🎵</span>Concert</button>
+        <button type="button" role="radio" data-kind="event"><span aria-hidden="true">📅</span>Event</button>
+        <button type="button" role="radio" data-kind="task"><span aria-hidden="true">✅</span>Task</button>
+      </div>
+      <label for="day-name" class="small-label">Name</label>
+      <input id="day-name" type="text" maxlength="200" enterkeyhint="done">
+      <div class="switch-row" id="day-repeat-row">
+        <span id="day-repeat-label">Repeats every year</span>
+        <button type="button" role="switch" id="day-repeat" class="switch" aria-checked="true" aria-labelledby="day-repeat-label"></button>
+      </div>
+      <label for="day-remind" class="small-label">Remind me early</label>
+      <select id="day-remind">
+        <option value="">No early reminder</option>
+        <option value="1">1 day before</option>
+        <option value="3">3 days before</option>
+        <option value="7">7 days before</option>
+        <option value="14">14 days before</option>
+      </select>
+      <p class="hint" id="day-hint"></p>
+      <div class="error" id="day-error" role="alert"></div>
+    </form>
   </dialog>
 
   <!-- All routines -->
