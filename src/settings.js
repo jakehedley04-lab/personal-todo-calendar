@@ -2,7 +2,27 @@
 const DEFAULTS = {
   end_of_day_time: '21:00',   // evening "move to tomorrow?" prompt (Stage 6)
   yearly_remind_default: 7,   // days before a yearly routine to show it in Coming Up
+  category_emojis: '{}',      // your own emoji for each kind, e.g. {"birthday":"🥳"}
 };
+
+const EMOJI_KINDS = ['birthday', 'anniversary', 'holiday', 'concert', 'event', 'task'];
+
+/** Check a { kind: emoji } object from the browser. Empty value = back to the default. */
+function cleanEmojis(obj) {
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) throw Object.assign(new Error('Bad emoji list'), { status: 400, expose: true });
+  const out = {};
+  for (const [k, v] of Object.entries(obj)) {
+    if (!EMOJI_KINDS.includes(k)) continue;
+    if (v === '' || v === null) continue;
+    const s = String(v).trim();
+    // One emoji (which may be several code points, e.g. flags or skin tones).
+    if (s.length > 16 || !/\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(s) || /[\p{L}\p{N}<>&"']/u.test(s.replace(/[\u{1F1E6}-\u{1F1FF}\u200d\ufe0f\u{1F3FB}-\u{1F3FF}]/gu, ''))) {
+      throw Object.assign(new Error('Please choose a single emoji.'), { status: 400, expose: true });
+    }
+    out[k] = s;
+  }
+  return out;
+}
 
 function createSettings(db) {
   function get(key) {
@@ -20,4 +40,4 @@ function createSettings(db) {
   return { get, set, all };
 }
 
-module.exports = { createSettings, DEFAULTS };
+module.exports = { createSettings, DEFAULTS, cleanEmojis };

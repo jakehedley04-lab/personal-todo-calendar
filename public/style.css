@@ -486,3 +486,26 @@ dialog h2 { margin-bottom: 4px; }
 }
 .cal-legend .dot { margin-left: 8px; }
 .hint.center { text-align: center; }
+
+/* ---------- Emoji picker (hold down a kind button) ---------- */
+.kind-grid button {
+  -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation;
+}
+.emoji-current { font-size: 56px; text-align: center; line-height: 1.2; margin: 4px 0 10px; }
+.emoji-grid {
+  display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px;
+  background: var(--surface); border-radius: 12px; padding: 8px;
+}
+@media (prefers-color-scheme: dark) { .emoji-grid { background: #2c2c2e; } }
+.emoji-choice {
+  min-height: 42px; padding: 0; font-size: 26px; background: transparent; border-radius: 10px; line-height: 1;
+}
+.emoji-choice[aria-selected=true] { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+.input-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+#emoji-sheet { background: var(--bg); }
+@media (prefers-color-scheme: dark) { #emoji-sheet { background: #1c1c1e; } }
+#emoji-sheet input { background: var(--surface); }
+@media (prefers-color-scheme: dark) { #emoji-sheet input { background: #2c2c2e; } }
+
+/* "Repeats every year" switch inside the edit screen */
+#edit-dialog .switch-row { background: var(--fill); margin-top: 16px; }

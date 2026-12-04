@@ -1,7 +1,7 @@
 // Reading and writing tasks (and routine rules / completions) in the database.
 const { isValidISO, startOfWeek, addDays } = require('./dates');
 const { ValidationError } = require('./errors');
-const { normalizeRule, occursOn, isActive } = require('./recurrence');
+const { normalizeRule, occursOn, isActive, nextYearlyOccurrence } = require('./recurrence');
 
 const REMIND_OPTIONS = [1, 3, 7, 14];
 const CATEGORIES = ['birthday', 'anniversary', 'holiday', 'concert', 'event'];
@@ -78,14 +78,18 @@ function createTaskStore(db, { now = () => Date.now(), settings } = {}) {
   const nowStamp = () => new Date(now()).toISOString();
   const yearlyRemindDefault = () => (settings ? settings.get('yearly_remind_default') : 7);
 
+  // Savepoints, so a transaction can safely run inside another one.
+  let spCount = 0;
   function transaction(fn) {
-    db.exec('BEGIN');
+    const sp = `sp${++spCount}`;
+    db.exec(`SAVEPOINT ${sp}`);
     try {
       const out = fn();
-      db.exec('COMMIT');
+      db.exec(`RELEASE ${sp}`);
       return out;
     } catch (err) {
-      db.exec('ROLLBACK');
+      db.exec(`ROLLBACK TO ${sp}`);
+      db.exec(`RELEASE ${sp}`);
       throw err;
     }
   }
@@ -193,8 +197,52 @@ function createTaskStore(db, { now = () => Date.now(), settings } = {}) {
 
   // ---------- shared ----------
 
-  /** Update only the fields given. */
+  // ---------- switching between one-off and every year ----------
+
+  /** A one-off task/event becomes a yearly routine on the same day and month. */
+  function makeYearly(task, date, today) {
+    const d = cleanDate(date, 'date');
+    const [, m, day] = d.split('-').map(Number);
+    const rule = normalizeRule({ mode: 'fixed', frequency: 'yearly', year_month: m, year_day: day, start_date: d }, today);
+    db.prepare(`UPDATE tasks SET type = 'routine', due_date = NULL, completed_at = NULL WHERE id = ?`).run(task.id);
+    saveRule(task.id, rule);
+  }
+
+  /** A yearly routine becomes a one-off on `date` (default: its next date from today). */
+  function makeOneOff(task, date, today) {
+    const rule = getRule(task.id);
+    if (!rule || rule.frequency !== 'yearly') throw new ValidationError('Only yearly items can be made one-off.');
+    const d = date || nextYearlyOccurrence(rule, today) || rule.start_date;
+    cleanDate(d, 'date');
+    db.prepare('DELETE FROM routine_rules WHERE task_id = ?').run(task.id);
+    db.prepare('DELETE FROM routine_completions WHERE task_id = ?').run(task.id);
+    db.prepare(`UPDATE tasks SET type = 'specific', due_date = ?, completed_at = NULL WHERE id = ?`).run(d, task.id);
+  }
+
+  /** Update only the fields given. `repeat_yearly: true|false` switches between one-off and yearly. */
   function update(id, fields, today) {
+    return transaction(() => {
+      const task = get(id);
+      if (!task) return null;
+      const f = { ...fields };
+      if ('repeat_yearly' in f) {
+        const want = !!f.repeat_yearly;
+        delete f.repeat_yearly;
+        if (want && task.type === 'specific') {
+          makeYearly(task, f.due_date || task.due_date, today);
+          delete f.due_date;
+          delete f.rule;
+        } else if (!want && task.type === 'routine') {
+          makeOneOff(task, f.due_date, today);
+          delete f.due_date;
+          delete f.rule;
+        }
+      }
+      return updateFields(id, f, today);
+    });
+  }
+
+  function updateFields(id, fields, today) {
     const task = get(id);
     if (!task) return null;
     const sets = [];

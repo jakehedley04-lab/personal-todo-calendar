@@ -62,3 +62,55 @@ test('unknown categories are rejected; a task can become an event and back', () 
   assert.equal(store.update(t.id, { category: 'holiday' }, TODAY).done, false);
   assert.equal(store.update(t.id, { category: 'task' }, TODAY).category, null);
 });
+
+test('a one-off event can be switched to every year, and back', () => {
+  const TODAY2 = '2026-12-04';
+  const c = store.createSpecific({ title: 'Christmas party', due_date: '2026-12-18', category: 'holiday' });
+  const y = store.update(c.id, { repeat_yearly: true }, TODAY2);
+  assert.equal(y.type, 'routine');
+  assert.equal(y.category, 'holiday');
+  const rule = store.getRule(c.id);
+  assert.equal(rule.frequency, 'yearly');
+  assert.equal(rule.year_month, 12);
+  assert.equal(rule.year_day, 18);
+  assert.ok(monthView(store, '2027-12').days.find((d) => d.date === '2027-12-18').items.length);
+
+  // Back to one-off: lands on its next date
+  const o = store.update(c.id, { repeat_yearly: false }, '2026-12-20');
+  assert.equal(o.type, 'specific');
+  assert.equal(o.due_date, '2027-12-18');
+  assert.equal(store.getRule(c.id), null);
+  // Or on a date you choose
+  store.update(c.id, { repeat_yearly: true }, TODAY2);
+  assert.equal(store.update(c.id, { repeat_yearly: false, due_date: '2026-12-19' }, TODAY2).due_date, '2026-12-19');
+});
+
+test('switching with a new date and other changes at once', () => {
+  const t = store.createSpecific({ title: 'Plant bulbs', due_date: '2026-10-01' });
+  store.setDone(t.id, true);
+  const y = store.update(t.id, { repeat_yearly: true, due_date: '2026-10-05', title: 'Plant spring bulbs' }, '2026-12-04');
+  assert.equal(y.title, 'Plant spring bulbs');
+  assert.equal(y.done, false);
+  assert.equal(store.getRule(t.id).year_day, 5);
+});
+
+test('a failed update after switching rolls the switch back', () => {
+  const c = store.createSpecific({ title: 'Gig', due_date: '2026-12-18', category: 'concert' });
+  assert.throws(() => store.update(c.id, { repeat_yearly: true, title: '' }, '2026-12-04'));
+  assert.equal(store.get(c.id).type, 'specific');
+  assert.equal(store.getRule(c.id), null);
+});
+
+test('non-yearly routines cannot be made one-off', () => {
+  const id = store.createRoutine({ title: 'Bins', rule: { mode: 'fixed', frequency: 'daily' } }, '2026-12-04');
+  assert.throws(() => store.update(id, { repeat_yearly: false }, '2026-12-04'), /Only yearly/);
+});
+
+test('emoji choices: single emojis only', () => {
+  const { cleanEmojis } = require('../src/settings');
+  assert.deepEqual(cleanEmojis({ birthday: '🥳', holiday: '🇪🇸', task: '👍🏽', event: '' }), { birthday: '🥳', holiday: '🇪🇸', task: '👍🏽' });
+  assert.deepEqual(cleanEmojis({ nonsense: '🥳' }), {});
+  assert.throws(() => cleanEmojis({ birthday: 'cake' }));
+  assert.throws(() => cleanEmojis({ birthday: '<b>🎂</b>' }));
+  assert.throws(() => cleanEmojis({ birthday: '🎂'.repeat(10) }));
+});

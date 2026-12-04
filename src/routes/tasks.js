@@ -2,7 +2,8 @@
 const express = require('express');
 const { todayISO, addDays } = require('../dates');
 const { dayView, taskItem, routineList, comingUpView, weekView, monthView } = require('../views');
-const { describeRule } = require('../recurrence');
+const { describeRule, nextYearlyOccurrence } = require('../recurrence');
+const { cleanEmojis } = require('../settings');
 
 function tasksRouter({ store, settings, now }) {
   const r = express.Router();
@@ -20,10 +21,24 @@ function tasksRouter({ store, settings, now }) {
   const withRule = (task) => {
     if (!task || task.type !== 'routine') return { task };
     const rule = store.getRule(task.id);
-    return { task, rule, rule_text: describeRule(rule) };
+    const next_date = rule.frequency === 'yearly' ? nextYearlyOccurrence(rule, today()) : null;
+    return { task, rule, rule_text: describeRule(rule), next_date };
   };
 
-  r.get('/settings', (req, res) => res.json({ settings: settings.all() }));
+  const settingsOut = () => {
+    const all = settings.all();
+    let emojis = {};
+    try { emojis = JSON.parse(all.category_emojis); } catch { /* ignore */ }
+    return { ...all, category_emojis: emojis };
+  };
+  r.get('/settings', (req, res) => res.json({ settings: settingsOut() }));
+
+  // Change settings. Body: { category_emojis: { birthday: '🥳', ... } }
+  r.patch('/settings', (req, res) => {
+    const b = req.body || {};
+    if ('category_emojis' in b) settings.set('category_emojis', JSON.stringify(cleanEmojis(b.category_emojis)));
+    res.json({ settings: settingsOut() });
+  });
 
   r.get('/views/:name', (req, res) => {
     const t = today();

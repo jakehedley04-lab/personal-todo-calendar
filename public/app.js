@@ -52,11 +52,14 @@
   const CATS = {
     birthday: { emoji: '🎂', label: 'Birthday', yearly: true, placeholder: "Whose birthday? e.g. Mum's birthday" },
     anniversary: { emoji: '💍', label: 'Anniversary', yearly: true, placeholder: 'e.g. Our anniversary' },
-    holiday: { emoji: '🏖️', label: 'Holiday', yearly: false, placeholder: 'e.g. Christmas, or Trip to Spain' },
+    holiday: { emoji: '🎄', label: 'Holiday', yearly: false, placeholder: 'e.g. Christmas, or Trip to Spain' },
     concert: { emoji: '🎵', label: 'Concert', yearly: false, placeholder: 'e.g. Arctic Monkeys at the O2' },
     event: { emoji: '📅', label: 'Event', yearly: false, placeholder: 'e.g. Wedding, birthday party' },
     task: { emoji: '✅', label: 'Task', placeholder: 'What needs doing?' },
   };
+
+  // Your own emoji for a kind (set by holding down its button), or the default.
+  const emojiFor = (kind) => (state.settings.category_emojis || {})[kind] || CATS[kind].emoji;
 
   // ---------- state ----------
   const state = {
@@ -65,7 +68,7 @@
     tomorrow: null,
     addType: 'specific',
     addWhen: 'today', // 'today' | 'tomorrow' | 'YYYY-MM-DD'
-    settings: { yearly_remind_default: 7 },
+    settings: { yearly_remind_default: 7, category_emojis: {} },
     month: null,        // 'YYYY-MM' shown in This Month (null = current month)
     selectedDate: null, // day tapped in the month grid
   };
@@ -174,7 +177,7 @@
     const onOpen = () => (opts.onOpen ? opts.onOpen(item) : openEdit(item.id));
     // Birthdays, concerts etc. aren't ticked off: show their icon instead of a tick circle.
     const left = cat
-      ? el('span', { class: 'item-icon', 'aria-hidden': 'true', text: cat.emoji })
+      ? el('span', { class: 'item-icon', 'aria-hidden': 'true', text: emojiFor(item.category) })
       : el('button', {
         type: 'button',
         class: 'check',
@@ -203,7 +206,7 @@
     $('view').replaceChildren(el('ul', { class: 'list' }, data.items.map((item) => {
       const badges = [];
       const cat = item.category && CATS[item.category];
-      if (cat) badges.push(el('span', { class: 'badge tag', text: `${cat.emoji} ${cat.label}` }));
+      if (cat) badges.push(el('span', { class: 'badge tag', text: `${emojiFor(item.category)} ${cat.label}` }));
       else if (item.yearly) badges.push(el('span', { class: 'badge tag', text: 'Yearly' }));
       if (item.early) badges.push(el('span', { class: 'badge early', text: 'Reminder' }));
       const meta = [shortDate(item.date)];
@@ -363,18 +366,105 @@
     document.querySelectorAll('.kind-grid [data-kind]').forEach((b) =>
       b.setAttribute('aria-checked', String(b.dataset.kind === kind)));
     $('day-name').placeholder = c.placeholder;
-    $('day-repeat-row').classList.toggle('hidden', kind === 'task');
-    setRepeat(kind !== 'task' && c.yearly);
+    setRepeat(!!c.yearly);
     $('day-remind').value = kind === 'task' ? '' : String(state.settings.yearly_remind_default || 7);
   }
   function setRepeat(on) {
     $('day-repeat').setAttribute('aria-checked', String(on));
     const md = daySheetDate ? formatDate(daySheetDate, { day: 'numeric', month: 'long' }) : '';
-    $('day-hint').textContent = dayKind === 'task' ? 'A one-off task due on this day.'
-      : on ? `Shows every year on ${md}.` : 'Just this once.';
+    $('day-hint').textContent = on ? `Shows every year on ${md}.` : 'Just this once, on this day.';
   }
-  document.querySelectorAll('.kind-grid [data-kind]').forEach((b) =>
-    b.addEventListener('click', () => { setDayKind(b.dataset.kind); $('day-name').focus(); }));
+  document.querySelectorAll('.kind-grid [data-kind]').forEach((b) => {
+    onLongPress(b, () => openEmojiSheet(b.dataset.kind));
+    b.addEventListener('click', () => { setDayKind(b.dataset.kind); $('day-name').focus(); });
+  });
+
+  // ----- Hold down a kind button to choose its emoji -----
+  function onLongPress(target, fn) {
+    let timer = null;
+    let fired = false;
+    let start = null;
+    const cancel = () => { clearTimeout(timer); timer = null; };
+    target.addEventListener('pointerdown', (e) => {
+      fired = false;
+      start = { x: e.clientX, y: e.clientY };
+      cancel();
+      timer = setTimeout(() => {
+        fired = true;
+        if (navigator.vibrate) navigator.vibrate(15);
+        fn();
+      }, 500);
+    });
+    target.addEventListener('pointermove', (e) => {
+      if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 10) cancel();
+    });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => target.addEventListener(ev, cancel));
+    // Don't also treat the end of a long press as a tap.
+    target.addEventListener('click', (e) => {
+      if (fired) { e.stopImmediatePropagation(); e.preventDefault(); fired = false; }
+    }, true);
+    // Right-click on a computer, or the phone's own long-press menu.
+    target.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      cancel();
+      if (!fired) { fired = true; fn(); }
+    });
+  }
+
+  const EMOJI_CHOICES = [
+    '🎂', '🎁', '🎉', '🥳', '🎈', '🍰', '🧁', '💐', '🌹', '💍', '💖', '❤️', '💑', '🥂', '🍾', '👶',
+    '🎄', '🎅', '⛄', '❄️', '🎃', '🐣', '🕎', '🪔', '🏖️', '✈️', '🌴', '🏝️', '🧳', '⛱️', '🗺️', '🏔️',
+    '🎵', '🎸', '🎤', '🎶', '🎧', '🎟️', '🎭', '🎬', '⚽', '🏟️', '📅', '📌', '⭐', '🎯', '🎓', '💼',
+    '✅', '📝', '🛒', '🏠', '🏋️', '🐶', '🚗', '💊',
+  ];
+  const emojiSheet = $('emoji-sheet');
+  let emojiKind = null;
+
+  function openEmojiSheet(kind) {
+    emojiKind = kind;
+    $('emoji-title').textContent = `${CATS[kind].label} emoji`;
+    $('emoji-current').textContent = emojiFor(kind);
+    $('emoji-input').value = '';
+    $('emoji-error').textContent = '';
+    $('emoji-grid').replaceChildren(...EMOJI_CHOICES.map((e) => el('button', {
+      type: 'button', class: 'emoji-choice', role: 'option', 'aria-selected': String(e === emojiFor(kind)),
+      'aria-label': e, onclick: () => saveEmoji(e),
+    }, e)));
+    emojiSheet.showModal();
+  }
+
+  async function saveEmoji(emoji) {
+    const all = { ...(state.settings.category_emojis || {}) };
+    if (emoji) all[emojiKind] = emoji; else delete all[emojiKind];
+    try {
+      const r = await send('PATCH', '/api/settings', { category_emojis: all });
+      state.settings = r.settings;
+      refreshEmojis();
+      emojiSheet.close();
+      toast(`${emojiFor(emojiKind)} ${CATS[emojiKind].label}`);
+      load();
+    } catch (err) {
+      $('emoji-error').textContent = err.message;
+    }
+  }
+
+  /** Show your emoji choices on the kind buttons and in the edit screen's list. */
+  function refreshEmojis() {
+    document.querySelectorAll('.kind-grid [data-kind]').forEach((b) => {
+      b.querySelector('span').textContent = emojiFor(b.dataset.kind);
+    });
+    [...$('edit-category').options].forEach((o) => {
+      if (o.value !== 'task') o.textContent = `${emojiFor(o.value)} ${CATS[o.value].label}`;
+    });
+  }
+
+  $('emoji-cancel').addEventListener('click', () => emojiSheet.close());
+  $('emoji-reset').addEventListener('click', () => saveEmoji(''));
+  $('emoji-use').addEventListener('click', () => {
+    const v = $('emoji-input').value.trim();
+    if (!v) { $('emoji-error').textContent = 'Type or paste an emoji first.'; return; }
+    saveEmoji(v);
+  });
   $('day-repeat').addEventListener('click', () =>
     setRepeat($('day-repeat').getAttribute('aria-checked') !== 'true'));
   $('day-add').addEventListener('click', () => showDayPanel('add'));
@@ -387,23 +477,22 @@
     if (!title) { $('day-error').textContent = 'Please enter a name.'; $('day-name').focus(); return; }
     const date = daySheetDate;
     const remind = $('day-remind').value || null;
-    const repeat = dayKind !== 'task' && $('day-repeat').getAttribute('aria-checked') === 'true';
+    const repeat = $('day-repeat').getAttribute('aria-checked') === 'true';
+    const category = dayKind === 'task' ? null : dayKind;
     let body;
-    if (dayKind === 'task') {
-      body = { type: 'specific', title, due_date: date, remind_days_before: remind };
-    } else if (repeat) {
+    if (repeat) {
       const [, m, d] = date.split('-').map(Number);
       body = {
-        type: 'routine', title, category: dayKind, remind_days_before: remind,
+        type: 'routine', title, category, remind_days_before: remind,
         rule: { mode: 'fixed', frequency: 'yearly', year_month: m, year_day: d, start_date: date },
       };
     } else {
-      body = { type: 'specific', title, category: dayKind, due_date: date, remind_days_before: remind };
+      body = { type: 'specific', title, category, due_date: date, remind_days_before: remind };
     }
     $('day-save').disabled = true;
     try {
       await send('POST', '/api/tasks', body);
-      toast(`${CATS[dayKind].emoji} Added`);
+      toast(`${emojiFor(dayKind)} Added`);
       showDayPanel('list');
       await load(); // refreshes the grid and this sheet
     } catch (err) {
@@ -531,11 +620,12 @@
   $('edit-date-field').append(editDate.element);
   let editingId = null;
   let editingType = null;
+  let editInfo = null; // { origRoutine, nextDate } for the "Repeats every year" switch
   let editReturnTo = null; // reopen the routines list after editing from it
 
   async function openEdit(id) {
     try {
-      const { task, rule } = await api(`/api/tasks/${id}`);
+      const { task, rule, next_date: nextDate } = await api(`/api/tasks/${id}`);
       editingId = id;
       editingType = task.type;
       const isRoutine = task.type === 'routine';
@@ -551,6 +641,11 @@
       $('edit-category').value = task.category || 'task';
       $('edit-date-label').textContent = task.category ? 'Date' : 'Due date';
       if (task.category) $('edit-heading').textContent = `Edit ${CATS[task.category].label.toLowerCase()}`;
+      // One-off items and yearly routines can be switched between "once" and "every year".
+      editInfo = { origRoutine: isRoutine, nextDate };
+      $('edit-repeat-row').classList.toggle('hidden', !showKind);
+      $('edit-remind').value = task.remind_days_before ? String(task.remind_days_before) : '';
+      if (isRoutine && nextDate) editDate.value = nextDate;
       if (isRoutine) {
         editRoutineEditor.set(rule, task.remind_days_before);
       } else {
@@ -559,6 +654,7 @@
       }
       $('edit-notes').value = task.notes || '';
       $('edit-error').textContent = '';
+      setEditRepeat(isRoutine && showKind);
       editDialog.showModal();
     } catch (err) {
       toast(err.message);
@@ -566,12 +662,29 @@
     }
   }
 
+  function setEditRepeat(on) {
+    $('edit-repeat').setAttribute('aria-checked', String(on));
+    if ($('edit-repeat-row').classList.contains('hidden')) { $('edit-repeat-hint').textContent = ''; return; }
+    const routineMode = editInfo.origRoutine && on; // keep using the full routine editor
+    $('edit-routine').classList.toggle('hidden', !routineMode);
+    $('edit-specific').classList.toggle('hidden', routineMode);
+    const d = editDate.value;
+    $('edit-repeat-hint').textContent = on
+      ? (editInfo.origRoutine ? '' : `Will repeat every year on ${d ? formatDate(d, { day: 'numeric', month: 'long' }) : 'this date'}.`)
+      : (editInfo.origRoutine ? 'Will happen just once, on the date below.' : '');
+  }
+  $('edit-repeat').addEventListener('click', () =>
+    setEditRepeat($('edit-repeat').getAttribute('aria-checked') !== 'true'));
+
   $('edit-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     try {
       const body = { title: $('edit-title').value, notes: $('edit-notes').value };
       if (!$('edit-category-row').classList.contains('hidden')) body.category = $('edit-category').value;
-      if (editingType === 'routine') {
+      const switchShown = !$('edit-repeat-row').classList.contains('hidden');
+      const repeatOn = $('edit-repeat').getAttribute('aria-checked') === 'true';
+      if (switchShown && repeatOn !== editInfo.origRoutine) body.repeat_yearly = repeatOn;
+      if (editingType === 'routine' && (!switchShown || repeatOn)) {
         Object.assign(body, editRoutineEditor.get());
       } else {
         body.due_date = editDate.value;
@@ -681,6 +794,7 @@
   setWhen('today');
   api('/api/settings').then((r) => {
     state.settings = r.settings;
+    refreshEmojis();
     addRoutineEditor.reset();
   }).catch(() => {});
   load().then(() => addRoutineEditor.reset()); // start date defaults to today

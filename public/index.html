@@ -87,11 +87,16 @@
           <option value="task">Task</option>
           <option value="birthday">🎂 Birthday</option>
           <option value="anniversary">💍 Anniversary</option>
-          <option value="holiday">🏖️ Holiday</option>
+          <option value="holiday">🎄 Holiday</option>
           <option value="concert">🎵 Concert</option>
           <option value="event">📅 Event</option>
         </select>
       </div>
+      <div class="switch-row hidden" id="edit-repeat-row">
+        <span id="edit-repeat-label">Repeats every year</span>
+        <button type="button" role="switch" id="edit-repeat" class="switch" aria-checked="false" aria-labelledby="edit-repeat-label"></button>
+      </div>
+      <p class="hint" id="edit-repeat-hint"></p>
       <div id="edit-specific">
         <label for="edit-date" id="edit-date-label">Due date</label>
         <div id="edit-date-field"></div>
@@ -157,11 +162,12 @@
       <div class="kind-grid" role="radiogroup" aria-label="What is it?">
         <button type="button" role="radio" data-kind="birthday"><span aria-hidden="true">🎂</span>Birthday</button>
         <button type="button" role="radio" data-kind="anniversary"><span aria-hidden="true">💍</span>Anniversary</button>
-        <button type="button" role="radio" data-kind="holiday"><span aria-hidden="true">🏖️</span>Holiday</button>
+        <button type="button" role="radio" data-kind="holiday"><span aria-hidden="true">🎄</span>Holiday</button>
         <button type="button" role="radio" data-kind="concert"><span aria-hidden="true">🎵</span>Concert</button>
         <button type="button" role="radio" data-kind="event"><span aria-hidden="true">📅</span>Event</button>
         <button type="button" role="radio" data-kind="task"><span aria-hidden="true">✅</span>Task</button>
       </div>
+      <p class="hint center">Tip: hold down a button to change its emoji.</p>
       <label for="day-name" class="small-label">Name</label>
       <input id="day-name" type="text" maxlength="200" enterkeyhint="done">
       <div class="switch-row" id="day-repeat-row">
@@ -179,6 +185,23 @@
       <p class="hint" id="day-hint"></p>
       <div class="error" id="day-error" role="alert"></div>
     </form>
+  </dialog>
+
+  <!-- Choose the emoji for a kind (opened by holding down a kind button) -->
+  <dialog id="emoji-sheet" aria-labelledby="emoji-title">
+    <div class="sheet-head">
+      <button type="button" id="emoji-cancel" class="link-btn">Cancel</button>
+      <div class="sheet-title"><strong id="emoji-title">Emoji</strong><span>Pick a new one</span></div>
+      <button type="button" id="emoji-reset" class="link-btn">Reset</button>
+    </div>
+    <div class="emoji-current" id="emoji-current" aria-live="polite"></div>
+    <div class="emoji-grid" id="emoji-grid" role="listbox" aria-label="Emojis"></div>
+    <label class="small-label" for="emoji-input">Or use any emoji</label>
+    <div class="input-row">
+      <input id="emoji-input" type="text" maxlength="16" autocomplete="off" placeholder="Tap, then use the emoji keyboard">
+      <button type="button" id="emoji-use" class="primary">Use</button>
+    </div>
+    <div class="error" id="emoji-error" role="alert"></div>
   </dialog>
 
   <!-- All routines -->

@@ -117,3 +117,14 @@ test('in summer, 23:30 UTC already counts as the next UK day', async () => {
   clock.t = Date.parse('2027-06-30T23:30:00Z'); // 00:30 BST on 1 July
   assert.deepEqual((await view('today')).items.map((i) => i.title), ['Summer task']);
 });
+
+test('settings: save and reset emoji choices', async () => {
+  let r = await json('PATCH', '/api/settings', { category_emojis: { holiday: '🌴' } });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.body.settings.category_emojis, { holiday: '🌴' });
+  r = await json('GET', '/api/settings');
+  assert.equal(r.body.settings.category_emojis.holiday, '🌴');
+  assert.equal((await json('PATCH', '/api/settings', { category_emojis: { holiday: 'palm' } })).status, 400);
+  r = await json('PATCH', '/api/settings', { category_emojis: {} });
+  assert.deepEqual(r.body.settings.category_emojis, {});
+});
