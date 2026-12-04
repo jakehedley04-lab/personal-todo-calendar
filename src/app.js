@@ -15,6 +15,10 @@ const { createDietStore } = require('./diet');
 const { dietRouter } = require('./routes/diet');
 const { createNotesStore } = require('./notes');
 const { notesRouter } = require('./routes/notes');
+const { createHabitStore } = require('./habits');
+const { habitsRouter } = require('./routes/habits');
+const { createSleepStore } = require('./sleep');
+const { sleepRouter } = require('./routes/sleep');
 const { todayISO } = require('./dates');
 
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
@@ -33,6 +37,8 @@ function createApp(db, opts = {}) {
   const gym = createGymStore(db, { now });
   const diet = createDietStore(db, { now, settings });
   const notes = createNotesStore(db, { now });
+  const habits = createHabitStore(db, { now });
+  const sleep = createSleepStore(db, { now });
   const backups = opts.backups || createBackups(db, { dir: config.BACKUP_DIR, keep: config.BACKUP_KEEP });
   const app = express();
   app.disable('x-powered-by');
@@ -147,10 +153,12 @@ function createApp(db, opts = {}) {
     }
   });
 
-  app.use('/api', tasksRouter({ store, settings, now }));
+  app.use('/api', tasksRouter({ store, settings, now, sleep }));
   app.use('/api/gym', gymRouter({ gym, now }));
   app.use('/api/diet', dietRouter({ diet, now }));
   app.use('/api/notes', notesRouter({ notes, now }));
+  app.use('/api/habits', habitsRouter({ habits, now }));
+  app.use('/api/sleep', sleepRouter({ sleep, now }));
 
   // ---------- backups ----------
   app.get('/api/backup/status', (req, res) => {

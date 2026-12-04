@@ -5,7 +5,7 @@ const { dayView, taskItem, stepItem, routineList, comingUpView, weekView, monthV
 const { describeRule, nextYearlyOccurrence } = require('../recurrence');
 const { cleanSettings } = require('../settings');
 
-function tasksRouter({ store, settings, now }) {
+function tasksRouter({ store, settings, now, sleep }) {
   const r = express.Router();
   const today = () => todayISO(now());
 
@@ -46,7 +46,10 @@ function tasksRouter({ store, settings, now }) {
     const t = today();
     const base = { today: t, tomorrow: addDays(t, 1) };
     switch (req.params.name) {
-      case 'today': return res.json({ ...base, ...dayView(store, t), overdue_count: store.unfinishedBefore(t).length });
+      case 'today': return res.json({
+        ...base, ...dayView(store, t), overdue_count: store.unfinishedBefore(t).length,
+        sleep_logged: sleep ? !!sleep.get(t) : true, // for the "How did you sleep?" nudge
+      });
       case 'tomorrow': return res.json({ ...base, ...dayView(store, addDays(t, 1)) });
       case 'coming': return res.json({ ...base, ...comingUpView(store, t) });
       case 'week': return res.json({ ...base, ...weekView(store, t) });

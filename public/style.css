@@ -935,3 +935,59 @@ button.add-plus { flex: 0 0 30px; width: 30px; height: 30px; min-height: 30px; p
   display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800;
 }
 .wb-ex[aria-pressed=true] .wb-order { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+/* ---------- Habit tracker ---------- */
+.habit-list { display: grid; gap: 12px; }
+.habit-card { background: var(--surface); border-radius: 16px; padding: 12px 14px 14px; }
+.habit-top { display: flex; align-items: center; gap: 10px; }
+.habit-name { flex: 1; display: flex; align-items: center; gap: 12px; text-align: left; background: transparent; padding: 0; min-height: 48px; font-weight: 400; }
+.habit-emoji { font-size: 28px; }
+.habit-text { display: flex; flex-direction: column; min-width: 0; }
+.habit-text strong { font-size: 17px; overflow-wrap: anywhere; }
+.habit-text small { font-size: 13px; color: var(--muted); }
+.habit-card.done .habit-text small { color: var(--orange); }
+.habit-check { flex: 0 0 48px; min-height: 48px; border-radius: 50%; }
+.habit-check .tick { width: 30px; height: 30px; }
+.habit-check[aria-checked=true] .tick { background: var(--ok); border-color: var(--ok); }
+.hgrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 10px; }
+.hgrid-dow { text-align: center; font-size: 11px; color: var(--muted); font-weight: 600; }
+.hcell { min-height: 0; aspect-ratio: 1.6; padding: 0; border-radius: 6px; background: var(--fill); }
+.hcell.on { background: var(--ok); }
+.hcell.today { box-shadow: inset 0 0 0 2px var(--text); }
+.hcell.future { background: transparent; border: 1px dashed var(--faint); cursor: default; }
+.hcell.future:disabled { opacity: 1; }
+#nav-habits span { font-size: 20px; }
+
+/* ---------- Sleep tracker ---------- */
+#nav-sleep span, #nav-diet span, #nav-gym span { font-size: 20px; }
+.tool-group { gap: 6px; }
+@media (max-width: 400px) { .circle-btn { width: 40px; height: 40px; } .circle-btn span { font-size: 18px !important; } .tool-group { gap: 4px; } }
+.dot.purple { background: #bf5af2; }
+.cal-modes { grid-template-columns: repeat(5, 1fr); }
+.cal-modes button { font-size: 13px; padding: 4px 1px; white-space: nowrap; }
+@media (max-width: 420px) { .cal-modes button { font-size: 12px; letter-spacing: -.01em; } }
+.sleep-nudge { text-decoration: none; background: color-mix(in srgb, #bf5af2 18%, var(--surface)); }
+.sleep-nudge strong { color: #bf5af2; }
+.sleep-card { background: var(--surface); border-radius: 16px; padding: 14px 16px 16px; }
+.sleep-card input[type=time] { font-size: 22px; font-weight: 700; text-align: center; min-height: 52px; }
+.sleep-card textarea { min-height: 84px; }
+.sl-saved { color: var(--ok); font-weight: 600; font-size: 15px; margin: 0 0 8px; }
+.sl-total { text-align: center; font-weight: 700; color: #5ac8fa; margin: 4px 0 0; min-height: 1.4em; }
+.faces { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.faces button {
+  display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 2px; min-height: 64px;
+  background: var(--fill); border-radius: 12px; border: 2px solid transparent; font-weight: 500;
+}
+.faces button[aria-checked=true] { border-color: #bf5af2; background: color-mix(in srgb, #bf5af2 18%, var(--fill)); }
+.face { font-size: 26px; line-height: 1; }
+.faces small { font-size: 12px; color: var(--muted); }
+.sl-bars { display: grid; grid-template-columns: repeat(14, 1fr); gap: 4px; height: 150px; background: var(--surface); border-radius: 14px; padding: 10px 8px 6px; }
+.sl-col { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.sl-col.sel .sl-day { color: var(--text); font-weight: 800; }
+.sl-val { font-size: 10px; color: var(--muted); height: 14px; font-variant-numeric: tabular-nums; }
+.sl-track { flex: 1; width: 100%; display: flex; align-items: flex-end; }
+.sl-bar { display: block; width: 100%; border-radius: 4px 4px 2px 2px; background: #5ac8fa; }
+.sl-bar.empty { background: var(--fill); }
+.sl-day { font-size: 11px; color: var(--muted); margin-top: 3px; }
+.note-card.dream { border-left-color: #bf5af2; background: color-mix(in srgb, #bf5af2 10%, var(--surface)); }
+.note-card.static { cursor: default; }

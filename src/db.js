@@ -171,6 +171,34 @@ const MIGRATIONS = [
     PRIMARY KEY (workout_id, exercise_id)
   );
   `,
+  // 10: habit tracker
+  `
+  CREATE TABLE habits (
+    id         INTEGER PRIMARY KEY,
+    name       TEXT NOT NULL,
+    emoji      TEXT NOT NULL DEFAULT '✅',
+    position   INTEGER NOT NULL DEFAULT 0,
+    start_date TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
+  CREATE TABLE habit_log (
+    habit_id INTEGER NOT NULL REFERENCES habits(id) ON DELETE CASCADE,
+    date     TEXT NOT NULL,
+    PRIMARY KEY (habit_id, date)
+  );
+  `,
+  // 11: sleep tracker and dream journal (filed under the morning you woke up)
+  `
+  CREATE TABLE sleep_log (
+    date       TEXT PRIMARY KEY,
+    bedtime    TEXT,
+    wake_time  TEXT,
+    minutes    INTEGER,
+    feeling    INTEGER,
+    dream      TEXT NOT NULL DEFAULT '',
+    updated_at TEXT NOT NULL
+  );
+  `,
 ];
 
 function openDb(dbPath) {

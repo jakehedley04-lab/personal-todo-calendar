@@ -165,6 +165,10 @@
           el('small', { text: showRoutines ? `${routineCount} on this list` : `${routineCount} hidden` })),
         el('button', { type: 'button', role: 'switch', class: 'switch', 'aria-checked': String(showRoutines), 'aria-labelledby': 'rs-label', onclick: flip })));
     }
+    if (state.view === 'today' && data.sleep_logged === false && new Date().getHours() < 14) {
+      parts.push(el('a', { class: 'overdue-banner sleep-nudge', href: '#sleep' },
+        el('span', { text: '🌙 How did you sleep last night?' }), el('strong', { text: 'Log it' })));
+    }
     if (data.overdue_count) {
       const n = data.overdue_count;
       parts.push(el('button', { type: 'button', class: 'overdue-banner', onclick: openOverdueReview },
@@ -339,15 +343,17 @@
       gym: [...L('green', 'Exercise done'), ...L('sky', 'Weighed in')],
       diet: [...L('green', 'Full list eaten'), ...L('orange', 'Part eaten'), ...L('sky', 'Water goal hit')],
       notes: [...L('yellow', 'Note')],
+      sleep: [...L('green', 'Woke feeling good'), ...L('orange', 'OK'), ...L('red', 'Poor'), ...L('purple', 'Dream written')],
     };
     const hints = {
       all: 'Tap a day to see everything on it, or to add a birthday, event or task.',
       gym: 'Tap a day to see that workout.',
       diet: 'Tap a day to see what you ate and drank.',
       notes: 'Tap a day to read or add notes.',
+      sleep: 'Tap a day to see that night\'s sleep and dream.',
     };
     const modes = el('div', { class: 'seg cal-modes', role: 'radiogroup', 'aria-label': 'Show on the calendar' },
-      [['all', 'All'], ['gym', '🏋️ Gym'], ['diet', '🥗 Diet'], ['notes', '📝 Notes']].map(([m, label]) => el('button', {
+      [['all', 'All'], ['gym', '🏋️ Gym'], ['diet', '🥗 Diet'], ['notes', '📝 Notes'], ['sleep', '🌙 Dreams']].map(([m, label]) => el('button', {
         type: 'button', role: 'radio', 'aria-checked': String(state.calMode === m),
         onclick: () => {
           state.calMode = m;
@@ -377,6 +383,14 @@
         else if (info.eaten) c.push('dot orange');
         if (info.water_met) c.push('dot sky');
         return { classes: c, label: `${info.eaten} of ${info.foods} foods eaten${info.water_met ? ', water goal hit' : ''}` };
+      }
+      case 'sleep': {
+        if (!info) return { classes: [], label: '' };
+        const c = [];
+        if (info.feeling) c.push(info.feeling >= 4 ? 'dot green' : info.feeling === 3 ? 'dot orange' : 'dot red');
+        if (info.dream) c.push('dot purple');
+        if (!c.length) c.push('dot sky');
+        return { classes: c, label: `slept ${info.minutes != null ? window.SleepUI.hm(info.minutes) : ''}${info.dream ? ', dream written' : ''}` };
       }
       case 'notes':
         return info ? { classes: Array.from({ length: Math.min(info.notes, 3) }, () => 'dot yellow'), label: `${info.notes} note${info.notes > 1 ? 's' : ''}` }
@@ -426,6 +440,23 @@
         }
         parts.push(el('p', { class: 'diet-line', text: `💧 ${d.water.glasses} of ${d.water.target} glasses${d.water.glasses >= d.water.target ? ' ✓' : ''}` }));
         parts.push(el('button', { type: 'button', class: 'block', onclick: () => openPage('diet', date) }, '🥗 Open the diet tracker on this day'));
+        box.replaceChildren(...parts);
+      } else if (mode === 'sleep') {
+        const z = await api(`/api/sleep?date=${date}`);
+        const e = z.entry;
+        const U = window.SleepUI;
+        const parts = [];
+        if (e) {
+          const face = e.feeling ? U.FACES[e.feeling - 1] : null;
+          parts.push(groupHead('Sleep'), el('p', { class: 'weight-line', text:
+            `${e.bedtime && e.wake_time ? `🛏️ ${e.bedtime} → ${e.wake_time} · ${U.hm(e.minutes)}` : 'No times logged'}${face ? `  ·  ${face[1]} ${face[2]}` : ''}` }));
+          parts.push(groupHead('🌙 Dream'), e.dream
+            ? el('div', { class: 'note-card dream static' }, el('span', { class: 'note-text', text: e.dream }))
+            : el('p', { class: 'nothing', text: 'No dream written down.' }));
+        } else {
+          parts.push(el('div', { class: 'empty' }, el('p', { text: 'No sleep logged for this night.' })));
+        }
+        parts.push(el('button', { type: 'button', class: 'block', onclick: () => openPage('sleep', date) }, e ? '🌙 Open in the sleep tracker' : '🌙 Log this night'));
         box.replaceChildren(...parts);
       } else if (mode === 'notes') {
         const n = await api(`/api/notes?date=${date}`);
@@ -631,7 +662,7 @@
     if (state.calMode === 'notes') {
       daySheet.close();
       window.Notes.openEditor({ date, onDone: () => load().then(() => openDaySheet(date)) });
-    } else if (state.calMode === 'gym' || state.calMode === 'diet') {
+    } else if (state.calMode === 'gym' || state.calMode === 'diet' || state.calMode === 'sleep') {
       openPage(state.calMode, date);
     } else {
       showDayPanel('add');

@@ -245,6 +245,16 @@ On **Today** and **Tomorrow**, the **↻ Show daily routines** switch at the top
 
 On the **Goals** tab, each goal's bar still fills as you tick off steps, and its colour shows the deadline: **light blue** when you've just set it, turning purple and then **red** as the deadline gets close (and red once it's overdue). Goals with no deadline stay green.
 
+## Habit tracker ✅
+
+Tap the ✅ circle at the top left. Tap **＋ New habit**, name it (e.g. "Read 10 pages") and pick an icon. Each habit has a big tick circle for today, a 🔥 streak (today counts once you've ticked it), your best streak, how often you've done it this month, and a 5-week grid (Monday to Sunday). Tap a square to fill in a day you forgot to log. Tap a habit's name to rename, change the icon, or delete it.
+
+## Sleep tracker & dream journal 🌙
+
+Tap the 🌙 circle at the top left. Each morning, enter when you **went to bed** and **woke up** (it works out the hours, even if you went to bed after midnight), tap a face for **how you felt waking up** (😫 Awful to 😄 Great), and write your **dream** in the dream journal. It remembers your usual times so most mornings it's just a check and Save. Below: your weekly averages, a 14-night chart (bar height = hours, colour = how you felt), and all your dreams. Use **‹** to log an earlier night. Until you've logged it, Today shows a "🌙 How did you sleep last night?" reminder in the mornings.
+
+On **This Month**, the **🌙 Dreams** calendar mode shows nights you logged (green = woke feeling good, orange = OK, red = poor) and a purple dot for nights with a dream. Tap a day to read that night's sleep and dream.
+
 ## Quick notes 📝
 
 - **✏️ Quick note** (just above "What needs doing?"): tap it, type your idea, **Save**. It's filed under today's date.
@@ -260,6 +270,7 @@ On **This Month**, the bar above the calendar switches what the dots show:
 | **🏋️ Gym** | 🟢 one per exercise done · light blue = weighed in | that workout and your weight; button opens the gym tracker on that day |
 | **🥗 Diet** | 🟢 full list eaten · 🟠 part eaten · light blue = water goal hit | what you ate, totals and water; button opens the diet tracker on that day |
 | **📝 Notes** | 🟡 one per note | that day's notes; **＋** adds a note to that day |
+| **🌙 Dreams** | 🟢 / 🟠 / 🔴 how you woke · 🟣 dream written | that night's sleep and dream; button opens the sleep tracker on that day |
 
 Your choice of mode is remembered on each device.
 
