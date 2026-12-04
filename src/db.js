@@ -120,6 +120,30 @@ const MIGRATIONS = [
     created_at   TEXT NOT NULL
   );
   `,
+  // 7: diet tracker - foods (every day or one day) with macros, what was eaten, water
+  `
+  CREATE TABLE foods (
+    id         INTEGER PRIMARY KEY,
+    name       TEXT NOT NULL,
+    everyday   INTEGER NOT NULL,   -- 1 = on the list every day, 0 = just one day
+    start_date TEXT NOT NULL,      -- every day: first day on the list; one day: that day
+    end_date   TEXT,               -- every day: last day on the list (NULL = still on it)
+    calories   REAL, protein REAL, carbs REAL, fat REAL, sat_fat REAL, fibre REAL,
+    position   INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX foods_dates ON foods(start_date, end_date);
+  CREATE TABLE food_log (
+    food_id  INTEGER NOT NULL REFERENCES foods(id) ON DELETE CASCADE,
+    date     TEXT NOT NULL,
+    eaten_at TEXT NOT NULL,
+    PRIMARY KEY (food_id, date)
+  );
+  CREATE TABLE water_log (
+    date    TEXT PRIMARY KEY,
+    glasses INTEGER NOT NULL
+  );
+  `,
 ];
 
 function openDb(dbPath) {

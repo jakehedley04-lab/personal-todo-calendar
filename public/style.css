@@ -764,3 +764,48 @@ a.btn {
 .num-field.big input { font-size: 34px; min-height: 64px; }
 .gym-sheet select { background: var(--surface); }
 @media (prefers-color-scheme: dark) { .gym-sheet select { background: #2c2c2e; } }
+
+/* ---------- Stage 10: diet tracker ---------- */
+.streaks { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.streak { background: var(--surface); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; }
+.streak-num { font-size: 26px; font-weight: 800; color: var(--muted); font-variant-numeric: tabular-nums; }
+.streak.on .streak-num { color: var(--orange); }
+.streak.on.water .streak-num { color: #5ac8fa; }
+.streak-label { font-size: 13px; color: var(--muted); line-height: 1.25; }
+.goal-empty.static { cursor: default; }
+.item-title .badge.counter { margin-left: 6px; }
+
+.water-card { background: var(--surface); border-radius: 14px; padding: 14px 16px; }
+.water-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.water-num { font-size: 28px; font-weight: 800; color: #0a84ff; font-variant-numeric: tabular-nums; }
+.water-card.met .water-num { color: #5ac8fa; }
+.water-card .hint { margin: 0; }
+.water-btns { display: flex; gap: 8px; }
+.water-btns button { width: 48px; min-height: 48px; padding: 0; font-size: 24px; border-radius: 50%; }
+.water-btns .primary { background: #0a84ff; }
+.glasses { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.glass {
+  width: 30px; height: 40px; min-height: 40px; padding: 0; background: transparent; position: relative;
+  border: 2.5px solid #5ac8fa; border-top-width: 1.5px; border-radius: 3px 3px 9px 9px; overflow: hidden;
+}
+.glass span { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: #5ac8fa; transition: height .25s; }
+.glass.full span { height: 82%; }
+.glass.extra { border-style: dashed; }
+
+.totals-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.total-tile { background: var(--surface); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; min-width: 0; }
+.total-label { font-size: 12px; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); font-weight: 600; }
+.total-num { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.total-num small { font-size: 13px; font-weight: 600; color: var(--muted); }
+.total-of { font-size: 12px; color: var(--muted); }
+.t-calories .total-num { color: var(--accent); }
+.t-protein .total-num { color: #0a84ff; }
+.t-fibre .total-num { color: var(--ok); }
+.t-sat_fat .total-num { color: var(--orange); }
+
+.macro-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.macro-grid .num-field input { font-size: 20px; min-height: 48px; }
+.diet-seg { margin-top: 14px; }
+.diet-seg .hint { margin-top: 2px; }
+.total-num { white-space: nowrap; font-size: clamp(17px, 5.4vw, 22px); }
+.total-num small { font-size: 12px; }

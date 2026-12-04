@@ -1076,6 +1076,11 @@
     $('set-yearly').value = String(state.settings.yearly_remind_default || 0);
     $('set-unit').value = state.settings.weight_unit || 'kg';
     $('set-rest').value = String(state.settings.rest_seconds || 90);
+    if (!$('set-water').options.length) {
+      for (let n = 2; n <= 16; n++) $('set-water').append(el('option', { value: String(n) }, `${n} glasses a day`));
+    }
+    $('set-water').value = String(state.settings.water_target || 8);
+    $('set-glass').value = String(state.settings.glass_ml || 250);
     settingsDialog.showModal();
     api('/api/backup/status').then((b) => {
       const latest = b.backups[0];
@@ -1099,6 +1104,8 @@
   $('set-yearly').addEventListener('change', (e) => saveSetting({ yearly_remind_default: Number(e.target.value) }));
   $('set-unit').addEventListener('change', (e) => saveSetting({ weight_unit: e.target.value }).then(() => refreshPage()));
   $('set-rest').addEventListener('change', (e) => saveSetting({ rest_seconds: Number(e.target.value) }));
+  $('set-water').addEventListener('change', (e) => saveSetting({ water_target: Number(e.target.value) }).then(() => refreshPage()));
+  $('set-glass').addEventListener('change', (e) => saveSetting({ glass_ml: Number(e.target.value) }).then(() => refreshPage()));
   $('settings-close').addEventListener('click', () => settingsDialog.close());
 
   api('/api/me').then((me) => { $('who').textContent = me.username; }).catch(() => {});

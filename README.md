@@ -15,8 +15,8 @@ A personal, single-user to-do list and calendar. It runs on your Windows PC and 
 | 7 | Auto-start on boot, Tailscale guide, backups | ✅ Done |
 | 8 | Gym tracker: exercises, sets, personal bests, kg/lb, rest timer | ✅ Done |
 | 9 | Body weight & goal progress bars | ✅ Done |
-| 10 | Diet tracker: foods & macros, water, streaks | ⏳ Next |
-| 11 | Quick notes & calendar modes (All / Gym / Diet / Notes) | |
+| 10 | Diet tracker: foods & macros, water, streaks | ✅ Done |
+| 11 | Quick notes & calendar modes (All / Gym / Diet / Notes) | ⏳ Next |
 
 **Contents:** [First-time setup](#part-1-first-time-setup) · [Always on, from your phone](#part-2-always-on-from-your-phone) · [Backups](#backups) · [Updating](#updating-the-app) · [Troubleshooting](#troubleshooting) · [Feature guide](#feature-guide)
 
@@ -220,6 +220,17 @@ Tap the 🏋️ circle at the top left (tap it again to go back).
 7. **⚙ Settings → Gym**: kg or lb, and the rest time.
 8. **Body weight**: tap **⚖️ Log this week's weight** (it reminds you until you've weighed in this week, Monday–Sunday). You'll see your latest weight, the change since last time, a small trend line, and your history.
 9. **Goals**: tap **＋ Add goal**. Choose **Body weight** (e.g. get to 75 kg, or gain to 90 kg) or an **Exercise** (e.g. bench 100 kg; for bodyweight exercises it's reps, cardio is distance, holds are seconds). Each goal gets a bar that fills from left to right and changes from **red** through purple to **light blue** as you get closer. Tap a goal to change its target or starting point, or delete it.
+
+## Diet tracker 🥗
+
+Tap the 🥗 circle at the top left (tap it again to go back).
+
+1. **Add food**: tap **＋ Add food**, type the meal or item, and choose **🔁 Every day** (stays on your daily list) or **1️⃣ Just today**. Fill in any of **calories, protein, carbs, fat, sat fat, fibre** (leave blank what you don't know).
+2. **Tick** each food as you eat it. The **totals at the bottom** show what you've eaten so far, and what your full list adds up to.
+3. **Water**: tap **+** for each glass (or tap a glass directly; tap the last full one to undo). Set your goal and glass size in **⚙ Settings → Diet**.
+4. **Streaks**: 🔥 counts days in a row you ate everything on your list; 💧 counts days in a row you hit your water goal. Today only counts once it's done, so an unfinished today doesn't break your streak.
+5. Tap a food to change its macros, or remove it. Removing an every-day food takes it off from that day on; earlier days keep their history.
+6. **‹ ›** at the top lets you fill in an earlier day.
 
 ## Useful commands
 Run these in a Command Prompt opened in the app folder (in File Explorer, click the address bar, type `cmd`, press Enter):

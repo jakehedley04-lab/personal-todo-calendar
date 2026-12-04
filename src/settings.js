@@ -5,6 +5,8 @@ const DEFAULTS = {
   category_emojis: '{}',      // your own emoji for each kind, e.g. {"birthday":"🥳"}
   weight_unit: 'kg',          // gym: 'kg' or 'lb' (stored as kg either way)
   rest_seconds: 90,           // gym rest timer
+  water_target: 8,            // diet: glasses of water a day
+  glass_ml: 250,              // diet: size of one glass
 };
 
 const EMOJI_KINDS = ['birthday', 'anniversary', 'holiday', 'concert', 'event', 'task'];
@@ -63,6 +65,16 @@ function cleanSettings(b) {
     const n = Number(b.rest_seconds);
     if (!Number.isInteger(n) || n < 10 || n > 900) bad('Rest time must be between 10 seconds and 15 minutes.');
     out.rest_seconds = n;
+  }
+  if ('water_target' in b) {
+    const n = Number(b.water_target);
+    if (!Number.isInteger(n) || n < 1 || n > 30) bad('Water target must be between 1 and 30 glasses.');
+    out.water_target = n;
+  }
+  if ('glass_ml' in b) {
+    const n = Number(b.glass_ml);
+    if (!Number.isInteger(n) || n < 50 || n > 1500) bad('Glass size must be between 50 and 1500 ml.');
+    out.glass_ml = n;
   }
   if ('category_emojis' in b) out.category_emojis = JSON.stringify(cleanEmojis(b.category_emojis));
   return out;
