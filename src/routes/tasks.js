@@ -1,7 +1,7 @@
 // API routes for tasks, routines and views. All of these require login (checked in app.js).
 const express = require('express');
 const { todayISO, addDays, londonTimeHHMM, isValidISO } = require('../dates');
-const { dayView, taskItem, stepItem, routineList, comingUpView, weekView, monthView, goalsView } = require('../views');
+const { dayView, taskItem, stepItem, routineList, comingUpView, weekView, monthView, goalsView, eventsView } = require('../views');
 const { describeRule, nextYearlyOccurrence } = require('../recurrence');
 const { cleanSettings } = require('../settings');
 
@@ -51,6 +51,7 @@ function tasksRouter({ store, settings, now }) {
       case 'coming': return res.json({ ...base, ...comingUpView(store, t) });
       case 'week': return res.json({ ...base, ...weekView(store, t) });
       case 'goals': return res.json({ ...base, ...goalsView(store, t) });
+      case 'events': return res.json({ ...base, ...eventsView(store, t) });
       case 'month': {
         // ?month=YYYY-MM to look at another month; defaults to the current one.
         const m = typeof req.query.month === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(req.query.month)

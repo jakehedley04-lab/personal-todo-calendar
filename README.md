@@ -232,6 +232,18 @@ Tap the 🥗 circle at the top left (tap it again to go back).
 5. Tap a food to change its macros, or remove it. Removing an every-day food takes it off from that day on; earlier days keep their history.
 6. **‹ ›** at the top lets you fill in an earlier day.
 
+## Events tab 🎉
+
+**Events** (between This Month and Goals) lists everything coming up: concerts, trips, holidays, birthdays, anniversaries and other yearly dates, soonest first, grouped by month, each with a big countdown ("Today", "5 days", "40 days"). Anything within a week is highlighted in orange. Birthdays and other yearly dates show their next date; one-off events show however far ahead they are. Tap one to edit it.
+
+## Showing or hiding routines
+
+On **Today** and **Tomorrow**, the **↻ Routines** button shows or hides your repeating routines (e.g. Walk, Gym 0/3), so you can see just your one-off tasks. Birthdays and other dates always stay visible. The choice is remembered on all your devices.
+
+## Goal deadline colours
+
+On the **Goals** tab, each goal's bar still fills as you tick off steps, and its colour shows the deadline: **light blue** when you've just set it, turning purple and then **red** as the deadline gets close (and red once it's overdue). Goals with no deadline stay green.
+
 ## Quick notes 📝
 
 - **✏️ Quick note** (just above "What needs doing?"): tap it, type your idea, **Save**. It's filed under today's date.

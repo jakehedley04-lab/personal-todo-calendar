@@ -7,6 +7,7 @@ const DEFAULTS = {
   rest_seconds: 90,           // gym rest timer
   water_target: 8,            // diet: glasses of water a day
   glass_ml: 250,              // diet: size of one glass
+  show_routines: 1,           // Today/Tomorrow: show routines (1) or hide them (0)
 };
 
 const EMOJI_KINDS = ['birthday', 'anniversary', 'holiday', 'concert', 'event', 'task'];
@@ -76,6 +77,7 @@ function cleanSettings(b) {
     if (!Number.isInteger(n) || n < 50 || n > 1500) bad('Glass size must be between 50 and 1500 ml.');
     out.glass_ml = n;
   }
+  if ('show_routines' in b) out.show_routines = b.show_routines ? 1 : 0;
   if ('category_emojis' in b) out.category_emojis = JSON.stringify(cleanEmojis(b.category_emojis));
   return out;
 }

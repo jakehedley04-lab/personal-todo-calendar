@@ -127,8 +127,8 @@ module.exports = { dayView, taskItem, stepItem, deadlineItem, routineItem, routi
 // ---------------------------------------------------------------------------
 // Stage 4: date-range views (Coming Up, This Week, This Month)
 // ---------------------------------------------------------------------------
-const { addDays, daysBetween, startOfWeek, daysInMonth } = require('./dates');
-const { occurrencesBetween, isDaily } = require('./recurrence');
+const { addDays, daysBetween, startOfWeek, daysInMonth, todayISO } = require('./dates');
+const { occurrencesBetween, isDaily, nextYearlyOccurrence } = require('./recurrence');
 
 const KIND_ORDER = { task: 0, step: 1, goal: 2, routine: 3 };
 
@@ -226,6 +226,33 @@ function deadlineLabel(today, deadline) {
   return `Overdue by ${-n} day${n === -1 ? '' : 's'}`;
 }
 
+/** How much of the time to a goal's deadline has gone, 0 (just set) to 1 (deadline day or later).
+ *  null when there's no deadline. */
+function timeUsed(goal, today) {
+  if (!goal.deadline) return null;
+  const created = todayISO(Date.parse(goal.created_at));
+  const total = daysBetween(created, goal.deadline);
+  if (total <= 0) return 1;
+  return Math.max(0, Math.min(1, daysBetween(created, today) / total));
+}
+
+/** Events tab: upcoming one-off events (concerts, trips...) and the next date of every
+ *  yearly item (birthdays, anniversaries...) in the coming year, soonest first. */
+function eventsView(store, today) {
+  const horizon = addDays(today, 365);
+  const items = [];
+  for (const t of store.specificsBetween(today, '9999-12-31')) {
+    if (t.category) items.push(taskItem(t));
+  }
+  for (const r of store.allRoutines()) {
+    if (r.rule.mode !== 'fixed' || r.rule.frequency !== 'yearly') continue;
+    const d = nextYearlyOccurrence(r.rule, today);
+    if (d && d <= horizon) items.push(routineItem(r, d, false));
+  }
+  items.sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title));
+  return { items: items.map((i) => ({ ...i, days_away: daysBetween(today, i.date), label: countdownLabel(today, i.date) })) };
+}
+
 /** Goals tab: active goals (soonest deadline first, then no deadline) and completed ones. */
 function goalsView(store, today) {
   const out = store.allGoals().map(({ goal, steps }) => ({
@@ -237,6 +264,7 @@ function goalsView(store, today) {
     done: goal.done,
     completed_at: goal.completed_at,
     deadline_label: goal.deadline ? deadlineLabel(today, goal.deadline) : null,
+    time_used: timeUsed(goal, today),
     overdue: !!goal.deadline && !goal.done && goal.deadline < today,
     steps_total: steps.length,
     steps_done: steps.filter((s) => s.done).length,
@@ -251,6 +279,7 @@ function goalsView(store, today) {
 module.exports.itemsBetween = itemsBetween;
 module.exports.deadlineLabel = deadlineLabel;
 module.exports.goalsView = goalsView;
+module.exports.eventsView = eventsView;
 module.exports.countdownLabel = countdownLabel;
 module.exports.comingUpView = comingUpView;
 module.exports.weekView = weekView;

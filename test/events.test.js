@@ -114,3 +114,23 @@ test('emoji choices: single emojis only', () => {
   assert.throws(() => cleanEmojis({ birthday: '<b>🎂</b>' }));
   assert.throws(() => cleanEmojis({ birthday: '🎂'.repeat(10) }));
 });
+
+test('Events tab: upcoming one-off events and the next date of yearly items, soonest first', () => {
+  const { eventsView } = require('../src/views');
+  const T = '2026-12-04';
+  store.createSpecific({ title: 'Arctic Monkeys', due_date: '2027-03-10', category: 'concert' });
+  store.createSpecific({ title: 'Past gig', due_date: '2026-11-01', category: 'concert' });
+  store.createSpecific({ title: 'Plain task', due_date: '2026-12-10' }); // not an event
+  store.createSpecific({ title: 'Spain trip', due_date: '2028-06-01', category: 'holiday' }); // far ahead: still shown
+  store.createRoutine({ title: "Mum's birthday", category: 'birthday', rule: { mode: 'fixed', frequency: 'yearly', year_month: 12, year_day: 18 } }, T);
+  store.createRoutine({ title: 'Anniversary', category: 'anniversary', rule: { mode: 'fixed', frequency: 'yearly', year_month: 2, year_day: 14 } }, T);
+  store.createRoutine({ title: 'Today thing', rule: { mode: 'fixed', frequency: 'yearly', year_month: 12, year_day: 4 } }, T);
+  store.createRoutine({ title: 'Bins', rule: { mode: 'fixed', frequency: 'weekdays', weekdays: [1] } }, T); // not yearly
+  const v = eventsView(store, T).items;
+  assert.deepEqual(v.map((i) => `${i.date} ${i.title}`), [
+    '2026-12-04 Today thing', '2026-12-18 Mum\'s birthday', '2027-02-14 Anniversary', '2027-03-10 Arctic Monkeys', '2028-06-01 Spain trip',
+  ]);
+  assert.deepEqual(v.slice(0, 3).map((i) => i.days_away), [0, 14, 72]);
+  // after the birthday passes, it moves to next year
+  assert.equal(eventsView(store, '2026-12-19').items.find((i) => i.title === "Mum's birthday").date, '2027-12-18');
+});

@@ -117,3 +117,16 @@ test('editing: steps can lose their date; goals can lose their deadline; deletin
   assert.equal(store.get(added.id), null);
   assert.throws(() => store.createStep(9999, { title: 'x' }), /Goal not found/);
 });
+
+test('time used towards a deadline: 0 when set, rising to 1 on the deadline', () => {
+  const db2 = openDb(':memory:');
+  const s2 = createTaskStore(db2, { settings: createSettings(db2), now: () => Date.parse('2026-12-01T12:00:00Z') });
+  s2.createGoal({ title: 'G', deadline: '2026-12-11' });
+  s2.createGoal({ title: 'No deadline' });
+  const at = (d) => goalsView(s2, d).active;
+  assert.equal(at('2026-12-01')[0].time_used, 0);
+  assert.equal(at('2026-12-06')[0].time_used, 0.5);
+  assert.equal(at('2026-12-11')[0].time_used, 1);
+  assert.equal(at('2026-12-20')[0].time_used, 1);
+  assert.equal(at('2026-12-06')[1].time_used, null);
+});

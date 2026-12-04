@@ -100,7 +100,7 @@
 
   // Large title + small red date line at the top, like the iPhone Calendar app.
   const TITLES = {
-    today: 'Today', tomorrow: 'Tomorrow', coming: 'Coming Up', week: 'This Week', month: 'This Month', goals: 'Goals',
+    today: 'Today', tomorrow: 'Tomorrow', coming: 'Coming Up', week: 'This Week', month: 'This Month', events: 'Events', goals: 'Goals',
   };
   function setHeader(eyebrow, title) {
     $('page-title').textContent = title || TITLES[state.view] || '';
@@ -134,17 +134,38 @@
       else if (view === 'week') renderWeek(data);
       else if (view === 'month') renderMonth(data);
       else if (view === 'goals') renderGoals(data);
+      else if (view === 'events') renderEvents(data);
       else renderDay(data);
     } catch (err) {
       if (seq === loadSeq) box.replaceChildren(el('p', { class: 'error', text: err.message }));
     }
   }
 
+  // Repeating routines (not birthdays and other yearly dates) can be hidden on Today / Tomorrow.
+  const isPlainRoutine = (i) => i.kind === 'routine' && !i.yearly && !i.category;
+
   function renderDay(data) {
     const box = $('view');
     setHeader(formatDate(data.date));
+    const showRoutines = state.settings.show_routines !== 0;
+    const routineCount = [...data.items, ...data.done].filter(isPlainRoutine).length;
+    if (!showRoutines) {
+      data = { ...data, items: data.items.filter((i) => !isPlainRoutine(i)), done: data.done.filter((i) => !isPlainRoutine(i)) };
+    }
     const list = el('ul', { class: 'list' }, data.items.map(renderItem));
     const parts = [];
+    if (routineCount) {
+      parts.push(el('div', { class: 'day-tools' },
+        showRoutines ? null : el('span', { class: 'hint', text: `${routineCount} routine${routineCount > 1 ? 's' : ''} hidden` }),
+        el('button', {
+          type: 'button', class: 'pill-toggle', 'aria-pressed': String(showRoutines),
+          onclick: async () => {
+            state.settings.show_routines = showRoutines ? 0 : 1;
+            load(); // redraw straight away, then save
+            try { await send('PATCH', '/api/settings', { show_routines: state.settings.show_routines }); } catch (err) { toast(err.message); }
+          },
+        }, showRoutines ? '↻ Routines: shown' : '↻ Routines: hidden')));
+    }
     if (data.overdue_count) {
       const n = data.overdue_count;
       parts.push(el('button', { type: 'button', class: 'overdue-banner', onclick: openOverdueReview },
@@ -651,6 +672,49 @@
     }
   });
 
+  // ----- Events tab: countdowns to concerts, trips, birthdays... -----
+  function renderEvents(data) {
+    const n = data.items.length;
+    setHeader(n ? `${n} coming up` : 'Nothing coming up');
+    if (!n) {
+      $('view').replaceChildren(el('div', { class: 'empty' }, el('p', {
+        text: 'No events yet. In This Month, tap a day and use ＋ to add a birthday, concert, trip or anniversary.',
+      })));
+      return;
+    }
+    const parts = [];
+    let month = null;
+    for (const it of data.items) {
+      const m = it.date.slice(0, 7);
+      if (m !== month) {
+        month = m;
+        parts.push(groupHead(formatDate(`${m}-01`, { month: 'long', year: 'numeric' })), el('div', { class: 'event-list' }));
+      }
+      const emoji = it.category ? emojiFor(it.category) : '📅';
+      const kindLabel = it.category ? CATS[it.category].label : 'Yearly';
+      const big = it.days_away === 0 ? 'Today' : it.days_away === 1 ? '1' : String(it.days_away);
+      const unit = it.days_away === 0 ? '' : it.days_away === 1 ? 'day' : 'days';
+      const soon = it.days_away <= 7;
+      parts[parts.length - 1].append(el('button', {
+        type: 'button', class: 'event-card' + (soon ? ' soon' : '') + (it.days_away === 0 ? ' today' : ''),
+        onclick: () => openEdit(it.id),
+      },
+      el('div', { class: 'event-count' },
+        el('span', { class: 'event-num', text: big }),
+        unit ? el('span', { class: 'event-unit', text: unit }) : null),
+      el('div', { class: 'event-main' },
+        el('span', { class: 'event-title' }, el('span', { class: 'event-emoji', 'aria-hidden': 'true', text: emoji }), it.title),
+        el('span', { class: 'item-meta', text: `${formatDate(it.date, { weekday: 'short', day: 'numeric', month: 'long' })} · ${kindLabel}${it.kind === 'routine' ? ' · every year' : ''}` }))));
+    }
+    $('view').replaceChildren(...parts);
+  }
+
+  // Light blue -> purple -> red. t = 0 gives light blue, t = 1 gives red.
+  function urgencyColour(t) {
+    const p = 1 - Math.max(0, Math.min(1, t));
+    return `hsl(${(363 - p * (363 - 199)) % 360} ${100 - p * 8}% ${58 + p * 10}%)`;
+  }
+
   // ----- Goals tab: progress bars, countdowns and expandable steps -----
   const openGoals = new Set(); // which goals' step lists are expanded
 
@@ -679,7 +743,13 @@
     const pct = g.steps_total ? Math.round((g.steps_done / g.steps_total) * 100) : (g.done ? 100 : 0);
     const bar = el('div', { class: 'progress', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100',
       'aria-valuenow': String(pct), 'aria-label': `${g.title} progress` }, el('span'));
-    bar.firstChild.style.width = pct + '%';
+    bar.firstChild.style.width = Math.max(pct, g.time_used != null ? 3 : 0) + '%';
+    if (g.time_used != null && !g.done) {
+      // Colour shows the deadline: light blue with plenty of time, turning red as it gets close.
+      const t = g.overdue ? 1 : g.time_used;
+      bar.firstChild.style.background = `linear-gradient(90deg, ${[0, 0.25, 0.5, 0.75, 1].map((f) => urgencyColour(t * f)).join(', ')})`;
+      bar.title = g.overdue ? 'Deadline passed' : `${Math.round(t * 100)}% of the time to the deadline has gone`;
+    }
     const goalItem = { id: g.id, title: g.title, done: g.done, date: g.deadline };
 
     // A goal with no steps gets its own tick circle.
