@@ -485,6 +485,6 @@
     };
   })();
 
-  window.App.registerPage('gym', { element: page, show });
+  window.App.registerPage('gym', { element: page, show, setDate: (d) => { G.date = d; } });
   window.GymUI = { fmtTime, describeSet, summarise, KINDS, RestTimer };
 })();

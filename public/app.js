@@ -72,6 +72,7 @@
     settings: { yearly_remind_default: 7, category_emojis: {} },
     month: null,        // 'YYYY-MM' shown in This Month (null = current month)
     selectedDate: null, // day tapped in the month grid
+    calMode: (() => { try { return localStorage.getItem('calMode') || 'all'; } catch { return 'all'; } })(),
   };
 
   const editorOpts = {
@@ -122,6 +123,10 @@
     try {
       const query = view === 'month' && state.month ? `?month=${state.month}` : '';
       const data = await api(`/api/views/${view}${query}`);
+      if (view === 'month' && state.calMode !== 'all') {
+        // Gym / Diet / Notes calendar: per-day summaries for this month
+        data.modeDays = (await api(`/api/${state.calMode}/month?month=${data.month}`)).days;
+      }
       if (seq !== loadSeq) return; // a newer load started
       state.today = data.today;
       state.tomorrow = data.tomorrow;
@@ -282,13 +287,14 @@
       if (day.date === state.selectedDate) cls.push('selected');
       if (dow >= 5) cls.push('weekend');
       if (day.date < data.today) cls.push('past');
+      const dots = modeDots(day, data);
       cells.push(el('button', {
         type: 'button', class: cls.join(' '), 'aria-pressed': String(day.date === state.selectedDate),
-        'aria-label': formatDate(day.date) + (day.items.length ? `, ${day.items.length} item${day.items.length > 1 ? 's' : ''}` : ''),
+        'aria-label': formatDate(day.date) + (dots.label ? `, ${dots.label}` : ''),
         onclick: () => { state.selectedDate = day.date; renderMonth(data); openDaySheet(day.date); },
       },
       el('span', { class: 'num', text: String(i + 1) }),
-      el('span', { class: 'dots', 'aria-hidden': 'true' }, day.items.slice(0, 3).map((it) => el('span', { class: dotClass(it) })))));
+      el('span', { class: 'dots', 'aria-hidden': 'true' }, dots.classes.slice(0, 4).map((c) => el('span', { class: c })))));
     });
 
     // ‹ December 2026 ›   (with a "Today" shortcut when looking at another month)
@@ -307,11 +313,122 @@
       cells);
 
     state.monthData = data;
-    const legend = el('p', { class: 'cal-legend' },
-      el('span', { class: 'dot blue' }), ' Tasks ', el('span', { class: 'dot orange' }), ' Dates & events ',
-      el('span', { class: 'dot green' }), ' Routines ', el('span', { class: 'dot red' }), ' Goals');
-    $('view').replaceChildren(nav, grid, legend, el('p', { class: 'hint center', text: 'Tap a day to see everything on it, or to add a birthday, event or task.' }));
+    const L = (cls, text) => [el('span', { class: `dot ${cls}` }), ` ${text} `];
+    const legends = {
+      all: [...L('blue', 'Tasks'), ...L('orange', 'Dates & events'), ...L('green', 'Routines'), ...L('red', 'Goals')],
+      gym: [...L('green', 'Exercise done'), ...L('sky', 'Weighed in')],
+      diet: [...L('green', 'Full list eaten'), ...L('orange', 'Part eaten'), ...L('sky', 'Water goal hit')],
+      notes: [...L('yellow', 'Note')],
+    };
+    const hints = {
+      all: 'Tap a day to see everything on it, or to add a birthday, event or task.',
+      gym: 'Tap a day to see that workout.',
+      diet: 'Tap a day to see what you ate and drank.',
+      notes: 'Tap a day to read or add notes.',
+    };
+    const modes = el('div', { class: 'seg cal-modes', role: 'radiogroup', 'aria-label': 'Show on the calendar' },
+      [['all', 'All'], ['gym', '🏋️ Gym'], ['diet', '🥗 Diet'], ['notes', '📝 Notes']].map(([m, label]) => el('button', {
+        type: 'button', role: 'radio', 'aria-checked': String(state.calMode === m),
+        onclick: () => {
+          state.calMode = m;
+          try { localStorage.setItem('calMode', m); } catch { /* fine */ }
+          load();
+        },
+      }, label)));
+    $('view').replaceChildren(modes, nav, grid, el('p', { class: 'cal-legend' }, legends[state.calMode]),
+      el('p', { class: 'hint center', text: hints[state.calMode] }));
     if (daySheet.open && daySheetDate) renderDaySheet(daySheetDate);
+  }
+
+  /** Dots under a day in the month grid, for the chosen calendar mode. */
+  function modeDots(day, data) {
+    const info = data.modeDays ? data.modeDays[day.date] : null;
+    switch (state.calMode) {
+      case 'gym': {
+        if (!info) return { classes: [], label: '' };
+        const c = info.exercises.slice(0, 3).map(() => 'dot green');
+        if (info.weight_kg != null) c.push('dot sky');
+        return { classes: c, label: [info.exercises.length ? `${info.exercises.length} exercise${info.exercises.length > 1 ? 's' : ''}` : '', info.weight_kg != null ? 'weighed in' : ''].filter(Boolean).join(', ') };
+      }
+      case 'diet': {
+        if (!info) return { classes: [], label: '' };
+        const c = [];
+        if (info.foods && info.eaten === info.foods) c.push('dot green');
+        else if (info.eaten) c.push('dot orange');
+        if (info.water_met) c.push('dot sky');
+        return { classes: c, label: `${info.eaten} of ${info.foods} foods eaten${info.water_met ? ', water goal hit' : ''}` };
+      }
+      case 'notes':
+        return info ? { classes: Array.from({ length: Math.min(info.notes, 3) }, () => 'dot yellow'), label: `${info.notes} note${info.notes > 1 ? 's' : ''}` }
+          : { classes: [], label: '' };
+      default:
+        return { classes: day.items.map(dotClass), label: day.items.length ? `${day.items.length} item${day.items.length > 1 ? 's' : ''}` : '' };
+    }
+  }
+
+  /** Day pop-up contents for the Gym / Diet / Notes calendar modes. */
+  async function renderModeDaySheet(date) {
+    const box = $('day-sections');
+    const mode = state.calMode;
+    box.replaceChildren(el('p', { class: 'hint center', text: 'Loading…' }));
+    try {
+      if (mode === 'gym') {
+        const g = await api(`/api/gym?date=${date}`);
+        const done = g.exercises.filter((e) => e.sets.length);
+        const weight = g.weights.find((w) => w.date === date);
+        const U = window.GymUI;
+        const parts = [];
+        if (done.length) {
+          parts.push(groupHead('Workout'), el('ul', { class: 'list' }, done.map((e) => el('li', { class: 'item' },
+            el('span', { class: 'item-icon', 'aria-hidden': 'true', text: U.KINDS[e.kind].icon }),
+            el('div', { class: 'item-body' },
+              el('span', { class: 'item-title', text: e.name }),
+              el('span', { class: 'item-meta', text: `${e.sets.length} set${e.sets.length > 1 ? 's' : ''} · ${U.summarise(e.kind, e.sets)}` }))))));
+        }
+        if (weight) {
+          const kg = weight.weight_kg;
+          const shown = state.settings.weight_unit === 'lb' ? `${Math.round(kg * 2.20462262 * 10) / 10} lb` : `${Math.round(kg * 10) / 10} kg`;
+          parts.push(groupHead('Body weight'), el('p', { class: 'weight-line', text: `⚖️ ${shown}` }));
+        }
+        if (!parts.length) parts.push(el('div', { class: 'empty' }, el('p', { text: 'No workout logged on this day.' })));
+        parts.push(el('button', { type: 'button', class: 'block', onclick: () => openPage('gym', date) }, '🏋️ Open the gym tracker on this day'));
+        box.replaceChildren(...parts);
+      } else if (mode === 'diet') {
+        const d = await api(`/api/diet?date=${date}`);
+        const parts = [];
+        if (d.foods.length) {
+          parts.push(groupHead(`Food · ${d.foods.filter((f) => f.eaten).length} of ${d.foods.length} eaten`),
+            el('ul', { class: 'list' }, d.foods.map((f) => el('li', { class: 'item' + (f.eaten ? '' : ' is-done') },
+              el('span', { class: 'item-icon', 'aria-hidden': 'true', text: f.eaten ? '✅' : '◻️' }),
+              el('div', { class: 'item-body' }, el('span', { class: 'item-title', text: f.name }))))));
+          const t = d.totals.eaten;
+          parts.push(el('p', { class: 'diet-line', text: `Eaten: ${t.calories} kcal · protein ${t.protein}g · carbs ${t.carbs}g · fat ${t.fat}g · sat fat ${t.sat_fat}g · fibre ${t.fibre}g` }));
+        }
+        parts.push(el('p', { class: 'diet-line', text: `💧 ${d.water.glasses} of ${d.water.target} glasses${d.water.glasses >= d.water.target ? ' ✓' : ''}` }));
+        parts.push(el('button', { type: 'button', class: 'block', onclick: () => openPage('diet', date) }, '🥗 Open the diet tracker on this day'));
+        box.replaceChildren(...parts);
+      } else if (mode === 'notes') {
+        const n = await api(`/api/notes?date=${date}`);
+        const reopen = () => load().then(() => openDaySheet(date));
+        box.replaceChildren(...(n.notes.length
+          ? [el('div', { class: 'note-cards' }, n.notes.map((note) => el('button', {
+            type: 'button', class: 'note-card',
+            onclick: () => { daySheet.close(); window.Notes.openEditor({ note, onDone: reopen }); },
+          }, el('span', { class: 'note-text', text: note.body }))))]
+          : [el('div', { class: 'empty' }, el('p', { text: 'No notes on this day.' }))]),
+        el('button', { type: 'button', class: 'block', onclick: () => { daySheet.close(); window.Notes.openEditor({ date, onDone: reopen }); } }, '📝 Add a note for this day'));
+      }
+    } catch (err) {
+      box.replaceChildren(el('p', { class: 'error', text: err.message }));
+    }
+  }
+
+  /** Go to a tracker page (gym / diet) showing a particular date. */
+  function openPage(name, date) {
+    if (daySheet.open) daySheet.close();
+    const p = pages[name];
+    if (p && p.setDate) p.setDate(date);
+    location.hash = name;
   }
 
   // ----- Day sheet: tap a day in the month to see it in a pop-up, with + to add -----
@@ -336,6 +453,12 @@
   }
 
   function renderDaySheet(date) {
+    if (state.calMode !== 'all') {
+      $('day-title').textContent = formatDate(date, { weekday: 'long', day: 'numeric', month: 'long' });
+      $('day-sub').textContent = relativeLabel(date);
+      renderModeDaySheet(date);
+      return;
+    }
     const day = state.monthData && state.monthData.days.find((d) => d.date === date);
     const items = day ? day.items : [];
     $('day-title').textContent = formatDate(date, { weekday: 'long', day: 'numeric', month: 'long' });
@@ -482,7 +605,18 @@
   });
   $('day-repeat').addEventListener('click', () =>
     setRepeat($('day-repeat').getAttribute('aria-checked') !== 'true'));
-  $('day-add').addEventListener('click', () => showDayPanel('add'));
+  // The ＋ in the day pop-up adds to whatever the calendar is showing.
+  $('day-add').addEventListener('click', () => {
+    const date = daySheetDate;
+    if (state.calMode === 'notes') {
+      daySheet.close();
+      window.Notes.openEditor({ date, onDone: () => load().then(() => openDaySheet(date)) });
+    } else if (state.calMode === 'gym' || state.calMode === 'diet') {
+      openPage(state.calMode, date);
+    } else {
+      showDayPanel('add');
+    }
+  });
   $('day-back').addEventListener('click', () => showDayPanel('list'));
   $('day-close').addEventListener('click', () => daySheet.close());
 
@@ -1162,7 +1296,7 @@
   window.App = {
     api, send, el, formatDate, shortDate, toast, state, setHeader, onLongPress,
     registerPage(name, page) { pages[name] = page; },
-    route, today: () => state.today,
+    route, today: () => state.today, refresh: () => load(), openPage,
   };
 
   // ---------- start ----------

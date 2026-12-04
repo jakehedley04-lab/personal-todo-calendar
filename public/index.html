@@ -24,6 +24,7 @@
           <a href="#diet" class="circle-btn" id="nav-diet" aria-label="Diet tracker" title="Diet tracker"><span aria-hidden="true">🥗</span></a>
         </nav>
         <div class="tool-group">
+          <button type="button" id="notes-btn" class="circle-btn" aria-label="Notes" title="Notes"><span aria-hidden="true">📝</span></button>
           <button type="button" id="settings-btn" class="icon-btn" aria-label="Settings">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm7.4-2.5.1-1-.1-1 2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3.3h-4L10.6 6a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L6.5 11l-.1 1 .1 1-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1l.4 2.6h4l.4-2.6c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5-2.1-1.6Z"/></svg>
           </button>
@@ -36,6 +37,9 @@
     </header>
 
     <div id="page-home">
+    <div class="quick-row">
+      <button type="button" id="quick-note-btn" class="quick-note"><span aria-hidden="true">✏️</span> Quick note</button>
+    </div>
 
     <!-- Add a task -->
     <form id="add-form" class="add-card" autocomplete="off">
@@ -355,5 +359,6 @@
   <script src="/gym.js"></script>
   <script src="/gym-goals.js"></script>
   <script src="/diet.js"></script>
+  <script src="/notes.js"></script>
 </body>
 </html>

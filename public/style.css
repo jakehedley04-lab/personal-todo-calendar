@@ -809,3 +809,40 @@ a.btn {
 .diet-seg .hint { margin-top: 2px; }
 .total-num { white-space: nowrap; font-size: clamp(17px, 5.4vw, 22px); }
 .total-num small { font-size: 12px; }
+
+/* ---------- Stage 11: notes + calendar modes ---------- */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.quick-row { display: flex; justify-content: flex-end; margin: -6px 0 6px; }
+.quick-note {
+  min-height: 34px; padding: 6px 14px; border-radius: 999px; font-size: 14px; font-weight: 600;
+  background: color-mix(in srgb, #ffd60a 22%, var(--surface)); color: var(--text);
+}
+.dot.sky { background: #5ac8fa; }
+.dot.yellow { background: #ffd60a; }
+.cal-modes { grid-template-columns: repeat(4, 1fr); margin-bottom: 10px; }
+.cal-modes button { font-size: 14px; padding: 4px 2px; }
+
+.notes-sheet textarea {
+  width: 100%; min-height: 40vh; font-size: 18px; line-height: 1.45; background: var(--surface); border-radius: 12px;
+}
+@media (prefers-color-scheme: dark) { .notes-sheet textarea { background: #2c2c2e; } }
+#notes-search { margin: 4px 0 4px; background: var(--surface); }
+@media (prefers-color-scheme: dark) { #notes-search { background: #2c2c2e; } }
+.note-cards { display: grid; gap: 8px; }
+.note-card {
+  display: flex; flex-direction: column; align-items: stretch; gap: 6px; width: 100%; text-align: left;
+  background: color-mix(in srgb, #ffd60a 12%, var(--surface)); border-radius: 12px; padding: 12px 14px; font-weight: 400;
+  border-left: 4px solid #ffd60a;
+}
+@media (prefers-color-scheme: dark) { .note-card { background: color-mix(in srgb, #ffd60a 10%, #2c2c2e); } }
+.note-text {
+  white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden;
+}
+.note-time { font-size: 12px; color: var(--muted); align-self: flex-end; }
+.weight-line, .diet-line { margin: 8px 4px; font-size: 15px; }
+.diet-line { color: var(--muted); }
+#day-sections .block { margin-top: 16px; }
+#notes-search {
+  width: 100%; font: inherit; color: var(--text); border: 0; border-radius: 10px; padding: 10px 14px;
+  min-height: 44px; -webkit-appearance: none; appearance: none;
+}

@@ -219,5 +219,5 @@
     setTimeout(() => (editing ? null : name.focus()), 60);
   }
 
-  window.App.registerPage('diet', { element: page, show });
+  window.App.registerPage('diet', { element: page, show, setDate: (d) => { D.date = d; } });
 })();

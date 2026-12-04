@@ -2,7 +2,7 @@
 
 A personal, single-user to-do list and calendar. It runs on your Windows PC and you use it from your phone's browser, from anywhere, via Tailscale.
 
-**Build progress**
+**Build progress: all 11 stages done ✅**
 
 | Stage | What | Status |
 |---|---|---|
@@ -16,7 +16,7 @@ A personal, single-user to-do list and calendar. It runs on your Windows PC and 
 | 8 | Gym tracker: exercises, sets, personal bests, kg/lb, rest timer | ✅ Done |
 | 9 | Body weight & goal progress bars | ✅ Done |
 | 10 | Diet tracker: foods & macros, water, streaks | ✅ Done |
-| 11 | Quick notes & calendar modes (All / Gym / Diet / Notes) | ⏳ Next |
+| 11 | Quick notes & calendar modes (All / Gym / Diet / Notes) | ✅ Done |
 
 **Contents:** [First-time setup](#part-1-first-time-setup) · [Always on, from your phone](#part-2-always-on-from-your-phone) · [Backups](#backups) · [Updating](#updating-the-app) · [Troubleshooting](#troubleshooting) · [Feature guide](#feature-guide)
 
@@ -231,6 +231,24 @@ Tap the 🥗 circle at the top left (tap it again to go back).
 4. **Streaks**: 🔥 counts days in a row you ate everything on your list; 💧 counts days in a row you hit your water goal. Today only counts once it's done, so an unfinished today doesn't break your streak.
 5. Tap a food to change its macros, or remove it. Removing an every-day food takes it off from that day on; earlier days keep their history.
 6. **‹ ›** at the top lets you fill in an earlier day.
+
+## Quick notes 📝
+
+- **✏️ Quick note** (just above "What needs doing?"): tap it, type your idea, **Save**. It's filed under today's date.
+- **📝** (top right): all your notes, newest first, grouped by day, with a **search** box. Tap a note to edit or delete it; **＋** writes a new one.
+
+## Calendar modes
+
+On **This Month**, the bar above the calendar switches what the dots show:
+
+| Mode | Dots | Tap a day to see |
+|---|---|---|
+| **All** | 🔵 tasks · 🟠 dates & events · 🟢 routines · 🔴 goals | everything that day; **＋** adds a birthday, event or task |
+| **🏋️ Gym** | 🟢 one per exercise done · light blue = weighed in | that workout and your weight; button opens the gym tracker on that day |
+| **🥗 Diet** | 🟢 full list eaten · 🟠 part eaten · light blue = water goal hit | what you ate, totals and water; button opens the diet tracker on that day |
+| **📝 Notes** | 🟡 one per note | that day's notes; **＋** adds a note to that day |
+
+Your choice of mode is remembered on each device.
 
 ## Useful commands
 Run these in a Command Prompt opened in the app folder (in File Explorer, click the address bar, type `cmd`, press Enter):

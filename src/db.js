@@ -144,6 +144,17 @@ const MIGRATIONS = [
     glasses INTEGER NOT NULL
   );
   `,
+  // 8: quick notes, filed by date
+  `
+  CREATE TABLE notes (
+    id         INTEGER PRIMARY KEY,
+    body       TEXT NOT NULL,
+    date       TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  CREATE INDEX notes_date ON notes(date);
+  `,
 ];
 
 function openDb(dbPath) {
