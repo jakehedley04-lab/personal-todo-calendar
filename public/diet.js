@@ -55,43 +55,76 @@
       el('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Next day', disabled: isToday, onclick: () => { D.date = addDays(d.date, 1); show(); } }, '›'),
       isToday ? null : el('button', { type: 'button', class: 'link-btn', onclick: () => { D.date = null; show(); } }, 'Today'));
 
-    // Streaks
+    // Streaks: two small pills
     const s = d.streaks;
-    const streaks = el('div', { class: 'streaks' },
-      el('div', { class: 'streak' + (s.diet ? ' on' : '') },
-        el('span', { class: 'streak-num' }, ic('flame', 'streak-ico'), String(s.diet)),
-        el('span', { class: 'streak-label', text: s.diet === 1 ? 'day: full list eaten' : 'days in a row: full list eaten' })),
-      el('div', { class: 'streak' + (s.water ? ' on water' : '') },
-        el('span', { class: 'streak-num' }, ic('drop', 'streak-ico'), String(s.water)),
-        el('span', { class: 'streak-label', text: s.water === 1 ? 'day: water goal hit' : 'days in a row: water goal hit' })));
+    const pill = (on, icon, n, what) => el('div', { class: 'd-streak' + (on ? ` on ${icon}` : '') },
+      ic(icon, 'inline'), n ? el('span', {}, el('b', { text: String(n) }), `-day ${what} streak`) : `No ${what} streak yet`);
+    const streaks = el('div', { class: 'd-streaks' }, pill(s.diet, 'flame', s.diet, 'food'), pill(s.water, 'drop', s.water, 'water'));
 
-    // Food checklist
+    // Food checklist, calories on the right of each row
     const foods = d.foods;
+    const eatenN = foods.filter((f) => f.eaten).length;
     const list = foods.length
-      ? el('ul', { class: 'list' }, foods.map((f) => el('li', { class: 'item' + (f.eaten ? ' is-done' : '') },
-        el('button', {
-          type: 'button', class: 'check', role: 'checkbox', 'aria-checked': String(f.eaten),
-          'aria-label': `${f.eaten ? 'Untick' : 'Tick'} ${f.name}`,
-          onclick: (e) => toggleEaten(f, e.currentTarget),
-        }, el('span', { class: 'tick', 'aria-hidden': 'true' })),
-        el('button', { type: 'button', class: 'item-body', onclick: () => openFood(f) },
-          el('span', { class: 'item-title' }, f.name, f.everyday ? null : el('span', { class: 'badge counter', text: 'Just today' })),
-          macroLine(f) ? el('span', { class: 'item-meta', text: macroLine(f) }) : null))))
-      : el('div', { class: 'goal-empty static' },
+      ? el('ul', { class: 'gym-list food-list' }, foods.map((f) => {
+        const meta = macroLine({ ...f, calories: null });
+        return el('li', { class: 'food-row' + (f.eaten ? ' is-done' : '') },
+          el('button', {
+            type: 'button', class: 'check', role: 'checkbox', 'aria-checked': String(f.eaten),
+            'aria-label': `${f.eaten ? 'Untick' : 'Tick'} ${f.name}`,
+            onclick: (e) => toggleEaten(f, e.currentTarget),
+          }, el('span', { class: 'tick', 'aria-hidden': 'true' })),
+          el('button', { type: 'button', class: 'food-body', onclick: () => openFood(f) },
+            el('span', { class: 'row-text' },
+              el('strong', {}, f.name, f.everyday ? null : el('span', { class: 'badge counter', text: 'Just today' })),
+              meta ? el('small', { text: meta }) : null),
+            f.calories != null ? el('span', { class: 'food-kcal' }, el('b', { text: fmt(f.calories) }), el('small', { text: 'kcal' })) : null));
+      }))
+      : el('button', { type: 'button', class: 'goal-empty', onclick: () => openFood() },
         el('strong', { text: 'Your daily list is empty' }),
         el('span', { text: 'Add the meals and foods you eat every day (or just today). Tick them off as you go.' }));
-    const eatenN = foods.filter((f) => f.eaten).length;
 
     page.replaceChildren(
       dateBar,
+      summaryCard(d, isToday),
       streaks,
-      el('h3', { class: 'group-head' }, foods.length ? `Food · ${eatenN} of ${foods.length} eaten` : 'Food',
-        el('button', { type: 'button', class: 'link-btn head-action', onclick: () => openFood() }, '＋ Add food')),
-      list,
       el('h3', { class: 'group-head', text: 'Water' }),
       waterCard(d),
-      el('h3', { class: 'group-head', text: isToday ? "Today's totals" : 'Totals' }),
-      totalsCard(d));
+      el('h3', { class: 'group-head with-action' },
+        el('span', {}, 'Food', foods.length ? el('small', { class: 'head-sub', text: `${eatenN} of ${foods.length} eaten` }) : null),
+        el('button', { type: 'button', class: 'link-btn head-action', onclick: () => openFood() }, '＋ Add food')),
+      list);
+  }
+
+  // ---------- summary: calories ring + macro bars (eaten of what's on your list) ----------
+  const NS = 'http://www.w3.org/2000/svg';
+  const svgEl = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); return e; };
+  function summaryCard(d, isToday) {
+    const { eaten, planned } = d.totals;
+    const pct = (m) => (planned[m] ? Math.min(1, (eaten[m] || 0) / planned[m]) : 0);
+    // calories ring
+    const r = 44;
+    const c = 2 * Math.PI * r;
+    const ring = svgEl('svg', { viewBox: '0 0 100 100', class: 'kcal-ring', 'aria-hidden': 'true' });
+    ring.append(svgEl('circle', { cx: 50, cy: 50, r, class: 'kr-track' }),
+      svgEl('circle', { cx: 50, cy: 50, r, class: 'kr-arc', 'stroke-dasharray': `${pct('calories') * c} ${c}`, transform: 'rotate(-90 50 50)' }));
+    const ringBox = el('div', { class: 'kcal-wrap', role: 'img', 'aria-label': `${fmt(eaten.calories || 0)} of ${fmt(planned.calories || 0)} calories` },
+      ring, el('div', { class: 'kcal-mid' },
+        el('b', { text: fmt(eaten.calories || 0) }), el('small', { text: `of ${fmt(planned.calories || 0)} kcal` })));
+    const bar = (m, label) => {
+      const fill = el('span');
+      fill.style.width = `${Math.round(pct(m) * 100)}%`; // CSSOM, allowed by the page's security policy
+      return el('div', { class: `mbar m-${m}` },
+        el('div', { class: 'mbar-top' }, el('span', { text: label }),
+          el('span', { class: 'mbar-num' }, el('b', { text: fmt(eaten[m] || 0) }), ` / ${fmt(planned[m] || 0)} g`)),
+        el('div', { class: 'mbar-track' }, fill));
+    };
+    return el('div', { class: 'diet-summary' },
+      el('div', { class: 'ds-head' },
+        el('strong', { text: isToday ? 'Today' : short(d.date) }),
+        el('span', { class: 'w-sub', text: 'eaten so far, of everything on your list' })),
+      el('div', { class: 'ds-main' }, ringBox,
+        el('div', { class: 'ds-bars' }, bar('protein', 'Protein'), bar('carbs', 'Carbs'), bar('fat', 'Fat'))),
+      el('div', { class: 'ds-extra' }, bar('sat_fat', 'Sat fat'), bar('fibre', 'Fibre')));
   }
 
   async function toggleEaten(f, btn) {
@@ -146,15 +179,6 @@
       glasses);
   }
 
-  // ---------- totals ----------
-  function totalsCard(d) {
-    const { eaten, planned } = d.totals;
-    return el('div', { class: 'totals-grid' }, MACROS.map(([m, label, u]) => el('div', { class: `total-tile t-${m}` },
-      el('span', { class: 'total-label', text: label }),
-      el('span', { class: 'total-num' }, fmt(eaten[m]), el('small', { text: ` ${u}` })),
-      el('span', { class: 'total-of', text: `of ${fmt(planned[m])} ${u} planned` }))));
-  }
-
   // ---------- add / edit a food ----------
   const sheet = el('dialog', { id: 'diet-sheet', class: 'gym-sheet' });
   document.body.append(sheet);
@@ -181,7 +205,7 @@
       seg.replaceChildren(
         el('button', { type: 'button', role: 'radio', 'aria-checked': String(everyday), onclick: () => { everyday = true; drawSeg(); } }, 'Every day'),
         el('button', { type: 'button', role: 'radio', 'aria-checked': String(!everyday), onclick: () => { everyday = false; drawSeg(); } },
-          isToday ? '1️⃣ Just today' : `1️⃣ Just ${short(d.date)}`));
+          isToday ? 'Just today' : `Just ${short(d.date)}`));
       segHint.textContent = everyday ? 'Stays on your list every day until you remove it.' : 'Only on this day\'s list.';
     }
     if (!editing) drawSeg();

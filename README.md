@@ -224,16 +224,15 @@ Tap the dumbbell circle at the top left (tap it again to go back). The page has 
 
 **⚙ Settings → Gym**: kg or lb, and the rest time.
 
-## Diet tracker 🥗
+## Diet tracker
 
-Tap the 🥗 circle at the top left (tap it again to go back).
+Tap the apple circle at the top left (tap it again to go back). From the top:
 
-1. **Add food**: tap **＋ Add food**, type the meal or item, and choose **🔁 Every day** (stays on your daily list) or **1️⃣ Just today**. Fill in any of **calories, protein, carbs, fat, sat fat, fibre** (leave blank what you don't know).
-2. **Tick** each food as you eat it. The **totals at the bottom** show what you've eaten so far, and what your full list adds up to.
-3. **Water**: tap **+** for each glass (or tap a glass directly; tap the last full one to undo). Set your goal and glass size in **⚙ Settings → Diet**.
-4. **Streaks**: 🔥 counts days in a row you ate everything on your list; 💧 counts days in a row you hit your water goal. Today only counts once it's done, so an unfinished today doesn't break your streak.
-5. Tap a food to change its macros, or remove it. Removing an every-day food takes it off from that day on; earlier days keep their history.
-6. **‹ ›** at the top lets you fill in an earlier day.
+1. **Summary**: a red ring shows the calories you've eaten out of everything on your list, with bars for **protein, carbs and fat**, and **sat fat** and **fibre** underneath. They fill up as you tick foods off.
+2. **Streaks**: the flame counts days in a row you ate everything on your list; the drop counts days in a row you hit your water goal. Today only counts once it's done, so an unfinished today doesn't break a streak.
+3. **Water**: the bottle fills as you drink. Tap **+** for each glass (or tap the bar underneath; tap the last full segment to undo). Set your goal and glass size in **⚙ Settings → Diet**.
+4. **Food**: tap **＋ Add food**, type the meal, and choose **Every day** (stays on your daily list) or **Just today**. Fill in any of **calories, protein, carbs, fat, sat fat, fibre** (leave blank what you don't know). **Tick** each food as you eat it; its calories show on the right. Tap a food to change it or remove it (removing an every-day food takes it off from that day on; earlier days keep their history).
+5. **‹ ›** at the top lets you fill in an earlier day.
 
 ## Events tab 🎉
 
@@ -243,7 +242,7 @@ Tap the 🥗 circle at the top left (tap it again to go back).
 
 **Dark or light**: the app starts in **dark mode**. To change it, tap the **⚙ settings** button → **Appearance** → **Dark** / **Light**. It switches straight away and is remembered on all your devices (the login page remembers the last look used on that device).
 
-On **Today** and **Tomorrow**, the **↻ Show daily routines** switch at the top of the list shows or hides your repeating routines (e.g. Walk, Gym 0/3), so you can see just your one-off tasks. Birthdays and other dates always stay visible. The choice is remembered on all your devices.
+On **Yesterday**, **Today** and **Tomorrow**, the small **Routines** switch next to **Quick note** shows or hides your repeating routines (e.g. Walk, Gym 0/3), so you can see just your one-off tasks. Birthdays and other dates always stay visible. The choice is remembered on all your devices.
 
 ## Goal deadline colours
 

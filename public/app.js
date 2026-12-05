@@ -122,6 +122,7 @@
         el('p', { text: `${name} arrives in ${stage}.` })));
       return;
     }
+    if (!['yesterday', 'today', 'tomorrow'].includes(view)) $('routines-toggle').hidden = true;
     try {
       const query = view === 'month' && state.month ? `?month=${state.month}` : '';
       const data = await api(`/api/views/${view}${query}`);
@@ -142,6 +143,13 @@
       if (seq === loadSeq) box.replaceChildren(el('p', { class: 'error', text: err.message }));
     }
   }
+
+  // Show / hide daily routines on Yesterday, Today and Tomorrow (remembered on every device)
+  $('routines-toggle').addEventListener('click', async () => {
+    state.settings.show_routines = state.settings.show_routines !== 0 ? 0 : 1;
+    load(); // redraw straight away, then save
+    try { await send('PATCH', '/api/settings', { show_routines: state.settings.show_routines }); } catch (err) { toast(err.message); }
+  });
 
   // ----- Banners at the top of Today (sleep nudge, move tasks on, older unfinished) -----
   // Tap the button to act on it, or ✕ to hide it; either way it's gone for that day, on every device.
@@ -181,18 +189,12 @@
     }
     const list = el('ul', { class: 'list' }, data.items.map(renderItem));
     const parts = [];
-    if (routineCount) {
-      const flip = async () => {
-        state.settings.show_routines = showRoutines ? 0 : 1;
-        load(); // redraw straight away, then save
-        try { await send('PATCH', '/api/settings', { show_routines: state.settings.show_routines }); } catch (err) { toast(err.message); }
-      };
-      parts.push(el('div', { class: 'routine-switch' },
-        el('span', { class: 'rs-text' },
-          el('strong', { id: 'rs-label' }, ic('repeat', 'inline'), 'Show daily routines'),
-          el('small', { text: showRoutines ? `${routineCount} on this list` : `${routineCount} hidden` })),
-        el('button', { type: 'button', role: 'switch', class: 'switch', 'aria-checked': String(showRoutines), 'aria-labelledby': 'rs-label', onclick: flip })));
-    }
+    // The small "Routines" switch next to Quick note (only shown on day lists that have routines)
+    const pill = $('routines-toggle');
+    pill.hidden = !routineCount;
+    pill.setAttribute('aria-checked', String(showRoutines));
+    pill.title = showRoutines ? `Hide daily routines (${routineCount})` : `Show daily routines (${routineCount} hidden)`;
+    pill.setAttribute('aria-label', `Show daily routines (${routineCount})`);
     if (state.view === 'today' && data.banners) parts.push(...data.banners.map(renderBanner));
     if (!data.items.length) {
       parts.push(el('div', { class: 'empty' }, el('p', {
