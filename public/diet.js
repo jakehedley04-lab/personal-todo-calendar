@@ -130,7 +130,8 @@
   async function toggleEaten(f, btn) {
     const eaten = !f.eaten;
     btn.setAttribute('aria-checked', String(eaten));
-    btn.closest('.item').classList.toggle('is-done', eaten);
+    const row = btn.closest('.food-row');
+    if (row) row.classList.toggle('is-done', eaten);
     try {
       await send('POST', `/api/diet/foods/${f.id}/eaten`, { date: D.data.date, eaten });
       const before = D.data.streaks.diet;
