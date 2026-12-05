@@ -11,7 +11,7 @@ A personal, single-user to-do list and calendar. It runs on your Windows PC and 
 | 3 | Routines (fixed + flexible) | ✅ Done |
 | 4 | Coming Up / This Week / This Month, early reminders | ✅ Done |
 | 5 | Goals | ✅ Done |
-| 6 | Evening/morning prompts, settings | ✅ Done |
+| 6 | Unfinished-task banners, settings | ✅ Done |
 | 7 | Auto-start on boot, Tailscale guide, backups | ✅ Done |
 | 8 | Gym tracker: exercises, sets, personal bests, kg/lb, rest timer | ✅ Done |
 | 9 | Body weight & goal progress bars | ✅ Done |
@@ -159,9 +159,31 @@ Your data is in `data\todo.db`, which is **not** in the download, so updating ne
 ### The basics
 - **Add**: type in "What needs doing?" and tap the blue **＋** (or press Enter). That's a one-off **Task for tomorrow**. To change it, tap the **⚙ adjust** icon on the right of the box: choose **Task** (Today / Tomorrow / Pick date, early reminder) or **Routine** (repeating). Whatever you choose **stays chosen** for the next tasks too, even when you switch tabs or open the gym/diet/habits/sleep pages (the options just fold away). It only goes back to "Tomorrow task" when you open the app again or refresh the page.
 - **Tick** the circle to complete something; done items go to a collapsed **Done** section. Tap an item's name to edit or delete it.
-- **Tabs**: Today, Tomorrow, Coming Up, This Week, This Month, Goals.
+- **Tabs**: Yesterday, Today, Tomorrow, Coming Up, This Week, This Month, Events, Goals. **Yesterday** shows yesterday's list (done and not done), so you can tick off something you forgot.
+- **No zooming**: the site never zooms in, so tapping buttons quickly won't zoom the page.
 - **Routines**: set days (every day, days of the week, every few weeks, dates in the month, once a year) or **Flexible** (X times per week, with a counter that resets on Monday). Ticking a routine only completes that day; missed days never pile up. ⚙ → **All routines** lists them all.
-- **Month calendar**: tap a day for a pop-up of everything on it; its **＋** adds birthdays, anniversaries, holidays, concerts, events or tasks (each can repeat every year or happen once). Hold down a kind's button to change its emoji.
+- **Month calendar**: tap a day for a pop-up of everything on it; its **＋** adds birthdays, anniversaries, holidays, concerts, events or tasks (each can repeat every year or happen once). Hold down a kind's button to change its icon.
+
+### Banners on Today, and settings
+
+Banners appear at the top of **Today** (nothing pops up over the screen by itself). Each has a **✕** on the right: tap it to hide that banner for the rest of the day. Tapping a banner's button (e.g. **Log it**) also hides it for the day. This is remembered on the PC, so hiding one on your phone hides it on your iPad too.
+
+1. **How did you sleep last night?** shows from **5:30am to 11am** until you log your sleep. **Log it** opens the sleep tracker. After 11am it goes away, and you can still log it yourself on the sleep page.
+2. **Move unfinished tasks on**: from your end-of-day time (**9pm** by default) until **11am the next morning**, Today shows "N tasks left today · **Move to tomorrow**" (in the evening) or "N tasks from yesterday · **Move to today**" (in the morning). The button opens a list with every task ticked; untick one to **Leave it**, give it a **New date**, or **Delete** it.
+3. **Older tasks**: "N unfinished from earlier days · **Review**" lists anything older that's still not done.
+4. **Settings (⚙)**: set the **End-of-day prompt** time and the default **early reminder for yearly dates** (or Off). Changes save straight away. Also here: Appearance (Dark/Light), All routines, Change password, Log out.
+
+These apply to one-off tasks and dated goal steps only (never routines, birthdays or other events).
+
+## Feature guide
+
+### The basics
+- **Add**: type in "What needs doing?" and tap the blue **＋** (or press Enter). That's a one-off **Task for tomorrow**. To change it, tap the **⚙ adjust** icon on the right of the box: choose **Task** (Today / Tomorrow / Pick date, early reminder) or **Routine** (repeating). Whatever you choose **stays chosen** for the next tasks too, even when you switch tabs or open the gym/diet/habits/sleep pages (the options just fold away). It only goes back to "Tomorrow task" when you open the app again or refresh the page.
+- **Tick** the circle to complete something; done items go to a collapsed **Done** section. Tap an item's name to edit or delete it.
+- **Tabs**: Yesterday, Today, Tomorrow, Coming Up, This Week, This Month, Events, Goals. **Yesterday** shows yesterday's list (done and not done), so you can tick off something you forgot.
+- **No zooming**: the site never zooms in, so tapping buttons quickly won't zoom the page.
+- **Routines**: set days (every day, days of the week, every few weeks, dates in the month, once a year) or **Flexible** (X times per week, with a counter that resets on Monday). Ticking a routine only completes that day; missed days never pile up. ⚙ → **All routines** lists them all.
+- **Month calendar**: tap a day for a pop-up of everything on it; its **＋** adds birthdays, anniversaries, holidays, concerts, events or tasks (each can repeat every year or happen once). Hold down a kind's button to change its icon.
 
 ### Unfinished-task prompts and settings
 
@@ -253,7 +275,7 @@ Tap the ✅ circle at the top left. Tap **＋ New habit**, name it (e.g. "Read 1
 
 ## Sleep tracker & dream journal 🌙
 
-Tap the 🌙 circle at the top left. Each morning, enter when you **went to bed** and **woke up** (it works out the hours, even if you went to bed after midnight), tap a face for **how you felt waking up** (😫 Awful to 😄 Great), and write your **dream** in the dream journal. It remembers your usual times so most mornings it's just a check and Save. Below: your weekly averages, a 14-night chart (bar height = hours, colour = how you felt), and all your dreams. Use **‹** to log an earlier night. Until you've logged it, Today shows a "🌙 How did you sleep last night?" reminder in the mornings.
+Tap the 🌙 circle at the top left. Each morning, enter when you **went to bed** and **woke up** (it works out the hours, even if you went to bed after midnight), tap a face for **how you felt waking up** (Awful to Great), and write your **dream** in the dream journal. It remembers your usual times so most mornings it's just a check and Save. Below: your weekly averages, a 14-night chart (bar height = hours, colour = how you felt), and all your dreams. Use **‹** to log an earlier night. Until you've logged it, Today shows a "How did you sleep last night?" banner from 5:30am to 11am.
 
 On **This Month**, the **🌙 Dreams** calendar mode shows nights you logged (green = woke feeling good, orange = OK, red = poor) and a purple dot for nights with a dream. Tap a day to read that night's sleep and dream.
 

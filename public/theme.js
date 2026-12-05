@@ -1,4 +1,5 @@
-// Dark or light look. Loaded first in <head> so the page never flashes the wrong colours.
+// Loaded first in <head> on every page: dark or light look (so the page never flashes the wrong
+// colours), and no zooming.
 // Dark is the default; your choice is remembered on this device (and on the PC, via Settings).
 (function () {
   'use strict';
@@ -13,6 +14,13 @@
   }
   apply(read());
   document.addEventListener('DOMContentLoaded', () => apply(read())); // the theme-color tag is parsed after this script
+  // No zooming: stop pinch-zoom on iPhone/iPad Safari (double-tap zoom is turned off in style.css),
+  // so quick taps on buttons never zoom the page.
+  for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) {
+    document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
+  }
+  document.addEventListener('touchmove', (e) => { if (e.scale !== undefined && e.scale !== 1) e.preventDefault(); }, { passive: false });
+
   window.Theme = {
     get: () => document.documentElement.dataset.theme === 'light' ? 'light' : 'dark',
     set(t) {

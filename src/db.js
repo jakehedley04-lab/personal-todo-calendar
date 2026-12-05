@@ -199,6 +199,15 @@ const MIGRATIONS = [
     updated_at TEXT NOT NULL
   );
   `,
+  // 12: banners on Today you closed (or acted on) for a day, so they stay gone on every device
+  `
+  CREATE TABLE banner_dismissed (
+    date         TEXT NOT NULL,
+    kind         TEXT NOT NULL CHECK (kind IN ('sleep', 'carry', 'overdue')),
+    dismissed_at TEXT NOT NULL,
+    PRIMARY KEY (date, kind)
+  );
+  `,
 ];
 
 function openDb(dbPath) {

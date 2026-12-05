@@ -1345,3 +1345,36 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.55); -webkit-backdrop-filter: blu
 .rest-launch .ico.inline, .rest-mini .ico.inline { margin-right: 0.3em; }
 .habit-text small .ico.inline { color: var(--orange); margin-right: 0.2em; }
 #rs-label .ico.inline { color: var(--accent); }
+
+/* ======================================================================
+   NO ZOOMING: quick taps on buttons never zoom the page (pinch is
+   blocked in theme.js and by the viewport tag)
+   ====================================================================== */
+html, body, dialog, * { touch-action: pan-x pan-y; }
+
+/* ======================================================================
+   BANNERS at the top of Today: same look as the sleep one, each with a ✕
+   ====================================================================== */
+.banner {
+  --tint: var(--orange);
+  display: flex; align-items: center; gap: 2px; margin-bottom: 12px; border-radius: 12px; color: var(--text);
+  background: color-mix(in srgb, var(--tint) 18%, var(--surface));
+}
+.banner-sleep { --tint: #bf5af2; }
+.banner-carry-tomorrow, .banner-carry-today { --tint: var(--accent); }
+.banner-overdue { --tint: var(--orange); }
+.banner-main {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 12px 6px 12px 14px;
+  background: transparent; color: var(--text); font-weight: 500; text-align: left; border-radius: 12px;
+}
+.banner-text { flex: 1; min-width: 0; }
+.banner-main strong { color: var(--tint); font-weight: 600; white-space: nowrap; }
+.banner-ico { width: 20px; height: 20px; flex: 0 0 auto; color: var(--tint); }
+.banner-x {
+  flex: 0 0 30px; width: 30px; height: 30px; min-height: 30px; padding: 0; margin-right: 10px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600;
+  background: color-mix(in srgb, var(--tint) 18%, transparent); color: var(--muted);
+}
+.banner-main { gap: 8px; padding: 11px 4px 11px 12px; font-size: 15.5px; }
+.banner-ico { width: 19px; height: 19px; }
+.banner-x { flex-basis: 26px; width: 26px; height: 26px; min-height: 26px; margin-right: 9px; font-size: 11px; }

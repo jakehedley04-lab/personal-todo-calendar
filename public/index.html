@@ -2,7 +2,7 @@
 <html lang="en-GB" data-theme="dark">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#000000">
   <title>To-Do</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -87,6 +87,7 @@
 
     <!-- Tabs -->
     <nav class="tabs" role="tablist" aria-label="Views">
+      <button role="tab" data-view="yesterday" aria-selected="false">Yesterday</button>
       <button role="tab" data-view="today" aria-selected="true">Today</button>
       <button role="tab" data-view="tomorrow" aria-selected="false">Tomorrow</button>
       <button role="tab" data-view="coming" aria-selected="false">Coming Up</button>
@@ -198,7 +199,7 @@
         </select>
       </label>
     </div>
-    <p class="hint">After the end-of-day time, opening the app offers to move today's unfinished tasks to tomorrow. The early reminder is the default for new birthdays, anniversaries and other yearly dates (you can still change each one).</p>
+    <p class="hint">From the end-of-day time until 11am the next morning, Today shows a banner offering to move that day's unfinished tasks on a day. The early reminder is the default for new birthdays, anniversaries and other yearly dates (you can still change each one).</p>
 
     <h3 class="group-head">Gym</h3>
     <div class="settings-group">

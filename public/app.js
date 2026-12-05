@@ -102,7 +102,7 @@
 
   // Large title + small red date line at the top, like the iPhone Calendar app.
   const TITLES = {
-    today: 'Today', tomorrow: 'Tomorrow', coming: 'Coming Up', week: 'This Week', month: 'This Month', events: 'Events', goals: 'Goals',
+    yesterday: 'Yesterday', today: 'Today', tomorrow: 'Tomorrow', coming: 'Coming Up', week: 'This Week', month: 'This Month', events: 'Events', goals: 'Goals',
   };
   function setHeader(eyebrow, title) {
     $('page-title').textContent = title || TITLES[state.view] || '';
@@ -143,6 +143,31 @@
     }
   }
 
+  // ----- Banners at the top of Today (sleep nudge, move tasks on, older unfinished) -----
+  // Tap the button to act on it, or ✕ to hide it; either way it's gone for that day, on every device.
+  function renderBanner(b) {
+    const n = b.items ? b.items.length : 0;
+    const tasks = `${n} task${n === 1 ? '' : 's'}`;
+    const spec = {
+      sleep: { icon: 'moon', text: 'How did you sleep last night?', action: 'Log it', go: () => { location.hash = '#sleep'; } },
+      carry: b.to === 'tomorrow'
+        ? { icon: 'moon', text: `${tasks} left today`, action: 'Move to tomorrow',
+          go: () => openPrompt('evening', b.items, { end_of_day_time: state.settings.end_of_day_time }) }
+        : { icon: 'sun', text: `${tasks} from yesterday`, action: 'Move to today', go: () => openPrompt('morning', b.items, {}) },
+      overdue: { icon: 'calendar', text: `${n} unfinished from earlier day${n === 1 ? '' : 's'}`, action: 'Review',
+        go: () => openPrompt('morning', b.items, {}) },
+    }[b.kind];
+    if (!spec) return null;
+    const dismiss = () => send('POST', '/api/banners/dismiss', { kind: b.kind, date: b.date }).catch(() => {});
+    const box = el('div', { class: `banner banner-${b.kind}${b.kind === 'carry' ? `-${b.to}` : ''}` },
+      el('button', { type: 'button', class: 'banner-main', onclick: () => { dismiss(); box.remove(); spec.go(); } },
+        ic(spec.icon, 'banner-ico'),
+        el('span', { class: 'banner-text', text: spec.text }),
+        el('strong', { text: spec.action })),
+      el('button', { type: 'button', class: 'banner-x', 'aria-label': 'Hide for today', onclick: () => { dismiss(); box.remove(); } }, '✕'));
+    return box;
+  }
+
   // Repeating routines (not birthdays and other yearly dates) can be hidden on Today / Tomorrow.
   const isPlainRoutine = (i) => i.kind === 'routine' && !i.yearly && !i.category;
 
@@ -168,19 +193,10 @@
           el('small', { text: showRoutines ? `${routineCount} on this list` : `${routineCount} hidden` })),
         el('button', { type: 'button', role: 'switch', class: 'switch', 'aria-checked': String(showRoutines), 'aria-labelledby': 'rs-label', onclick: flip })));
     }
-    if (state.view === 'today' && data.sleep_logged === false && new Date().getHours() < 14) {
-      parts.push(el('a', { class: 'overdue-banner sleep-nudge', href: '#sleep' },
-        el('span', {}, ic('moon', 'inline'), 'How did you sleep last night?'), el('strong', { text: 'Log it' })));
-    }
-    if (data.overdue_count) {
-      const n = data.overdue_count;
-      parts.push(el('button', { type: 'button', class: 'overdue-banner', onclick: openOverdueReview },
-        el('span', { text: `${n} unfinished from earlier day${n > 1 ? 's' : ''}` }),
-        el('strong', { text: 'Review' })));
-    }
+    if (state.view === 'today' && data.banners) parts.push(...data.banners.map(renderBanner));
     if (!data.items.length) {
       parts.push(el('div', { class: 'empty' }, el('p', {
-        text: data.done.length ? 'All done. Nice work!' : `Nothing for ${state.view === 'today' ? 'today' : 'tomorrow'} yet.`,
+        text: data.done.length ? 'All done. Nice work!' : `Nothing for ${state.view} yet.`,
       })));
     } else {
       parts.push(list);
@@ -1227,32 +1243,6 @@
   const promptSheet = $('prompt-sheet');
   let promptRows = [];
   let promptKind = null;
-  let promptBusy = false;
-
-  /** See if a prompt is due (the server makes sure each shows at most once a day). */
-  async function checkPrompts() {
-    if (promptBusy || document.querySelector('dialog[open]')) return;
-    promptBusy = true;
-    try {
-      const p = await api('/api/prompts');
-      state.today = p.today;
-      state.tomorrow = p.tomorrow;
-      const kind = p.morning ? 'morning' : p.evening ? 'evening' : null;
-      if (!kind || document.querySelector('dialog[open]')) return;
-      send('POST', '/api/prompts/seen', { type: kind }).catch(() => {});
-      openPrompt(kind, p[kind].items, p);
-    } catch { /* not important enough to bother you */ } finally {
-      promptBusy = false;
-    }
-  }
-
-  async function openOverdueReview() {
-    try {
-      const p = await api('/api/overdue');
-      if (!p.items.length) { load(); return; }
-      openPrompt('morning', p.items, p);
-    } catch (err) { toast(err.message); }
-  }
 
   function openPrompt(kind, items, info) {
     promptKind = kind;
@@ -1337,8 +1327,6 @@
     }
   });
   $('prompt-later').addEventListener('click', () => promptSheet.close());
-  // After one prompt closes, the other may be due (e.g. first visit of the day is late at night).
-  promptSheet.addEventListener('close', () => setTimeout(checkPrompts, 300));
 
   // ---------- settings ----------
   const settingsDialog = $('settings-dialog');
@@ -1452,7 +1440,7 @@
   // ---------- start ----------
   // Refresh when you come back to the tab (e.g. reopening the phone the next morning).
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && !document.querySelector('dialog[open]')) { load(); checkPrompts(); }
+    if (document.visibilityState === 'visible' && !document.querySelector('dialog[open]')) load();
   });
 
   setWhen('tomorrow'); // new tasks go on tomorrow unless you change it
@@ -1470,7 +1458,6 @@
       if (!state.today) return api('/api/views/today').then((d) => { state.today = d.today; state.tomorrow = d.tomorrow; });
     }).catch(() => {}).then(() => {
       addRoutineEditor.reset(); // start date defaults to today
-      checkPrompts();
     });
   });
 })();

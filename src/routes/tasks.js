@@ -47,9 +47,9 @@ function tasksRouter({ store, settings, now, sleep }) {
     const base = { today: t, tomorrow: addDays(t, 1) };
     switch (req.params.name) {
       case 'today': return res.json({
-        ...base, ...dayView(store, t), overdue_count: store.unfinishedBefore(t).length,
-        sleep_logged: sleep ? !!sleep.get(t) : true, // for the "How did you sleep?" nudge
+        ...base, ...dayView(store, t), overdue_count: store.unfinishedBefore(t).length, banners: banners(t),
       });
+      case 'yesterday': return res.json({ ...base, ...dayView(store, addDays(t, -1)) });
       case 'tomorrow': return res.json({ ...base, ...dayView(store, addDays(t, 1)) });
       case 'coming': return res.json({ ...base, ...comingUpView(store, t) });
       case 'week': return res.json({ ...base, ...weekView(store, t) });
@@ -67,6 +67,37 @@ function tasksRouter({ store, settings, now, sleep }) {
 
   // ---------- Stage 6: evening / morning prompts ----------
   const promptItem = (t) => (t.type === 'step' ? stepItem(t) : taskItem(t));
+
+  // ---------- banners at the top of Today ----------
+  // Each can be closed for the day with its ✕ (or by tapping its button), on every device.
+  const SLEEP_FROM = '05:30';
+  const MORNING_UNTIL = '11:00'; // sleep nudge and "left from yesterday" stop showing at 11am
+  function banners(t) {
+    const time = londonTimeHHMM(now());
+    const y = addDays(t, -1);
+    const out = [];
+    // 1. "How did you sleep last night?" 5:30am-11am, until you log it
+    if (sleep && time >= SLEEP_FROM && time < MORNING_UNTIL && !sleep.get(t) && !store.bannerDismissed(t, 'sleep')) {
+      out.push({ kind: 'sleep', date: t });
+    }
+    // 2. Move a day's unfinished tasks on: from the end-of-day time (9pm) until 11am the next morning
+    const carryDay = time >= settings.get('end_of_day_time') ? t : time < MORNING_UNTIL ? y : null;
+    if (carryDay && !store.bannerDismissed(carryDay, 'carry')) {
+      const items = store.unfinishedOn(carryDay);
+      if (items.length) out.push({ kind: 'carry', date: carryDay, to: carryDay === t ? 'tomorrow' : 'today', items: items.map(promptItem) });
+    }
+    // 3. Anything older still unfinished (yesterday's belong to the banner above until 11am)
+    const older = store.unfinishedBefore(t).filter((x) => carryDay !== y || x.due_date !== y);
+    if (older.length && !store.bannerDismissed(t, 'overdue')) out.push({ kind: 'overdue', date: t, items: older.map(promptItem) });
+    return out;
+  }
+
+  // Close a banner for the day. Body: { kind: 'sleep'|'carry'|'overdue', date: 'YYYY-MM-DD' }
+  r.post('/banners/dismiss', (req, res) => {
+    const b = req.body || {};
+    store.dismissBanner(b.date, b.kind);
+    res.json({ ok: true });
+  });
 
   // Which prompts are due now (each at most once per day, across all devices).
   r.get('/prompts', (req, res) => {

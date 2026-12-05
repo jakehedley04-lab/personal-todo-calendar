@@ -417,6 +417,17 @@ function createTaskStore(db, { now = () => Date.now(), settings } = {}) {
     db.prepare('INSERT OR IGNORE INTO prompt_log (date, prompt_type, shown_at) VALUES (?, ?, ?)').run(date, type, nowStamp());
   }
 
+  // ---------- banners on Today (closed with ✕, or by tapping their button) ----------
+  const BANNERS = ['sleep', 'carry', 'overdue'];
+  function bannerDismissed(date, kind) {
+    return !!db.prepare('SELECT 1 FROM banner_dismissed WHERE date = ? AND kind = ?').get(date, kind);
+  }
+  function dismissBanner(date, kind) {
+    if (!BANNERS.includes(kind)) throw new ValidationError('Unknown banner.');
+    cleanDate(date, 'date');
+    db.prepare('INSERT OR IGNORE INTO banner_dismissed (date, kind, dismissed_at) VALUES (?, ?, ?)').run(date, kind, nowStamp());
+  }
+
   function remove(id) {
     return db.prepare('DELETE FROM tasks WHERE id = ?').run(id).changes > 0;
   }
@@ -436,7 +447,7 @@ function createTaskStore(db, { now = () => Date.now(), settings } = {}) {
   }
 
   return {
-    get, getRule, specificsBetween, unfinishedOn, unfinishedBefore, applyBatch, promptShown, logPrompt, createGoal, createStep, stepsOf, allGoals, stepsBetween, goalDeadlinesBetween, createSpecific, createRoutine, allRoutines, completionsBetween, weekCount,
+    get, getRule, specificsBetween, unfinishedOn, unfinishedBefore, applyBatch, promptShown, logPrompt, bannerDismissed, dismissBanner, createGoal, createStep, stepsOf, allGoals, stepsBetween, goalDeadlinesBetween, createSpecific, createRoutine, allRoutines, completionsBetween, weekCount,
     update, setDone, remove, specificsDueOn,
   };
 }
