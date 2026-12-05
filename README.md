@@ -242,7 +242,7 @@ Tap the apple circle at the top left (tap it again to go back). From the top:
 
 **Dark or light**: the app starts in **dark mode**. To change it, tap the **⚙ settings** button → **Appearance** → **Dark** / **Light**. It switches straight away and is remembered on all your devices (the login page remembers the last look used on that device).
 
-On **Yesterday**, **Today** and **Tomorrow**, the small **Routines** switch next to **Quick note** shows or hides your repeating routines (e.g. Walk, Gym 0/3), so you can see just your one-off tasks. Birthdays and other dates always stay visible. The choice is remembered on all your devices.
+On **Yesterday**, **Today** and **Tomorrow**, the small **Routines** switch next to **Quick note** shows or hides your repeating routines (e.g. Walk, Gym 0/3), so you can see just your one-off tasks. Birthdays and other dates always stay visible. It's always **on** when you open the app; switching it off lasts until you reopen or refresh.
 
 ## Goal deadline colours
 

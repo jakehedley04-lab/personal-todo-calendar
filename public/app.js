@@ -68,6 +68,7 @@
   const state = {
     page: 'home',     // 'home' or a tracker page such as 'gym' (from the address, e.g. #gym)
     view: 'today',
+    showRoutines: true, // the Routines switch: on every time the app opens
     today: null,      // set from the server
     tomorrow: null,
     addType: 'specific',
@@ -144,11 +145,11 @@
     }
   }
 
-  // Show / hide daily routines on Yesterday, Today and Tomorrow (remembered on every device)
-  $('routines-toggle').addEventListener('click', async () => {
-    state.settings.show_routines = state.settings.show_routines !== 0 ? 0 : 1;
-    load(); // redraw straight away, then save
-    try { await send('PATCH', '/api/settings', { show_routines: state.settings.show_routines }); } catch (err) { toast(err.message); }
+  // Show / hide daily routines on Yesterday, Today and Tomorrow.
+  // Always starts ON when the app opens; switching it off lasts until you reopen or refresh.
+  $('routines-toggle').addEventListener('click', () => {
+    state.showRoutines = !state.showRoutines;
+    load();
   });
 
   // ----- Banners at the top of Today (sleep nudge, move tasks on, older unfinished) -----
@@ -182,7 +183,7 @@
   function renderDay(data) {
     const box = $('view');
     setHeader(formatDate(data.date));
-    const showRoutines = state.settings.show_routines !== 0;
+    const showRoutines = state.showRoutines;
     const routineCount = [...data.items, ...data.done].filter(isPlainRoutine).length;
     if (!showRoutines) {
       data = { ...data, items: data.items.filter((i) => !isPlainRoutine(i)), done: data.done.filter((i) => !isPlainRoutine(i)) };
