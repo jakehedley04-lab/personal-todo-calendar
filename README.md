@@ -175,29 +175,6 @@ Banners appear at the top of **Today** (nothing pops up over the screen by itsel
 
 These apply to one-off tasks and dated goal steps only (never routines, birthdays or other events).
 
-## Feature guide
-
-### The basics
-- **Add**: type in "What needs doing?" and tap the blue **＋** (or press Enter). That's a one-off **Task for tomorrow**. To change it, tap the **⚙ adjust** icon on the right of the box: choose **Task** (Today / Tomorrow / Pick date, early reminder) or **Routine** (repeating). Whatever you choose **stays chosen** for the next tasks too, even when you switch tabs or open the gym/diet/habits/sleep pages (the options just fold away). It only goes back to "Tomorrow task" when you open the app again or refresh the page.
-- **Tick** the circle to complete something; done items go to a collapsed **Done** section. Tap an item's name to edit or delete it.
-- **Tabs**: Yesterday, Today, Tomorrow, Coming Up, This Week, This Month, Events, Goals. **Yesterday** shows yesterday's list (done and not done), so you can tick off something you forgot.
-- **No zooming**: the site never zooms in, so tapping buttons quickly won't zoom the page.
-- **Routines**: set days (every day, days of the week, every few weeks, dates in the month, once a year) or **Flexible** (X times per week, with a counter that resets on Monday). Ticking a routine only completes that day; missed days never pile up. ⚙ → **All routines** lists them all.
-- **Month calendar**: tap a day for a pop-up of everything on it; its **＋** adds birthdays, anniversaries, holidays, concerts, events or tasks (each can repeat every year or happen once). Hold down a kind's button to change its icon.
-
-### Unfinished-task prompts and settings
-
-These apply to one-off tasks and dated goal steps only (never routines, birthdays or other events).
-
-1. **Morning prompt ☀️**: when you first open the site on a new day and there are unfinished tasks from earlier days, a sheet asks **"Add these to today?"** with every task ticked. Tap the blue button to bring them into Today.
-2. **Untick a task** to choose something else for it: **Leave it**, **New date** (opens the wheel), or **Delete**.
-3. **Evening prompt 🌙**: open the site after your end-of-day time (21:00 by default) with unfinished tasks due today, and it asks **"Move these to tomorrow?"**, with the same options.
-4. **Once a day**: each prompt shows at most once a day. This is remembered on the PC, so seeing it on your phone means it won't pop up again on your computer. **Not now** closes it without changes.
-5. **Review banner**: if you skip the morning prompt, Today shows "N unfinished from earlier days · **Review**", which reopens it whenever you like.
-6. **Settings (⚙)**: set the **End-of-day prompt** time and the default **early reminder for yearly dates** (or Off). Changes save straight away. Also here: All routines, Change password, Log out.
-
-Tip for testing the evening prompt now: set the end-of-day time to a few minutes from now, add a task for today, wait, then refresh.
-
 ### Goals
 
 1. **Add a goal**: on the **Goals** tab, tap **＋ New goal** and name it (e.g. "Run a half marathon"). Optionally pick a **deadline** (wheel, with "No deadline" to clear), a **Remind me early** for the deadline, **steps** (type one and press Enter or Add; each can have its own date), and a **description**. Tap **Add**.
@@ -224,25 +201,28 @@ Tip for testing the evening prompt now: set the end-of-day time to a few minutes
 
 ---
 
-## Gym tracker 🏋️
+## Gym tracker
 
-Tap the 🏋️ circle at the top left (tap it again to go back).
+Tap the dumbbell circle at the top left (tap it again to go back). The page has two parts, switched at the top:
 
-1. **Add exercises**: your list starts empty. Tap **＋ Add exercise**, give it a name and pick a type:
+**Train** (for when you're at the gym)
+1. **Date and rest timer**: ‹ › logs a workout for an earlier day. The green **Rest** button opens the rest timer: green **GO** while you do the set, tap anywhere when you finish and it turns blue and counts down (−15s / +15s / Skip), then beeps and goes green again. The screen stays on while it's open.
+2. **Today's session**: how many exercises, sets and kg you've done today, and each exercise with its sets. Tap one to add more or fix a set.
+3. **Workouts (e.g. Leg day)**: tap **＋ New**, name it, pick an icon and tap your exercises in the order you do them. Tap **Start** on a workout and every exercise is laid out with last time's numbers filled in, so you just adjust and tap **Add**. It then shows "2 of 4 done · Continue". Tap **•••** next to a workout (or in the workout itself) to **Start**, **Edit** or **Delete** it. Deleting a workout keeps your exercises and history.
+4. **Exercises**: one list showing when you last did each one, what you did, and your best (the orange trophy). A search box appears once you have more than 5. Tap **＋ Add** to add one and pick a type:
    - **Weights** (barbell, machine, cable such as rope pulls): weight × reps.
    - **Dumbbells**: weight *per dumbbell*. Switch on **Log each arm separately** to enter left and right reps.
    - **Bodyweight** (pull-ups, dips): reps, plus optional added weight.
    - **Cardio** (treadmill, bike, rower): minutes, distance, speed, incline, calories (fill in what you know).
    - **Timed hold** (plank): seconds.
-2. **Log it**: tap an exercise, enter the numbers, choose how many sets with − / +, and tap **Add**. It fills in what you did last time, so usually you just tap Add.
-3. You'll see **Last time** (e.g. "55 kg × 10, 9") and your **🏆 Best**. Beat it and you get a "New personal best!" message.
-4. Tap ✕ on a set to remove it. **Edit** renames an exercise (or deletes it with its history).
-5. **‹ ›** at the top lets you log a workout for an earlier day.
-6. **⏱️ Rest timer**: green **GO** while you do the set. Tap anywhere when you finish and it turns blue and counts down your rest (−15s / +15s / Skip). When it hits zero it beeps and goes green again. The screen stays on while it's open.
-7. **⚙ Settings → Gym**: kg or lb, and the rest time.
-10. **Workouts (e.g. 🦵 Leg day)**: tap **＋ New workout**, name it, pick an icon, and tap your exercises in the order you do them. At the gym, tap the workout: every exercise is laid out with last time's numbers already filled in, so you just adjust and tap **Add** for each. Its tile shows "✓ 2 of 4 done". Tap **Edit** in the workout to change or delete it (your exercises and history stay).
-8. **Body weight**: tap **⚖️ Log this week's weight** (it reminds you until you've weighed in this week, Monday–Sunday). You'll see your latest weight, the change since last time, a small trend line, and your history.
-9. **Goals**: tap **＋ Add goal**. Choose **Body weight** (e.g. get to 75 kg, or gain to 90 kg) or an **Exercise** (e.g. bench 100 kg; for bodyweight exercises it's reps, cardio is distance, holds are seconds). Each goal gets a bar that fills from left to right and changes from **red** through purple to **light blue** as you get closer. Tap a goal to change its target or starting point, or delete it.
+5. **Logging**: tap an exercise, check the numbers (filled in from last time), choose how many sets with − / +, and tap **Add**. You'll see **Last time** and your **Best**; beat it for a "New personal best!" message. Tap ✕ on a set to remove it, or **Clear** to remove all of that day's sets. **Edit** lets you rename the exercise, switch arms on/off for dumbbells, or **Delete exercise**.
+
+**Progress**
+6. **Body weight**, **Volume lifted** (last 7 days) and **Training days** (5 weeks of dots).
+7. **Goals**: tap **＋ Add goal**. Choose **Body weight** (e.g. get to 75 kg) or an **Exercise** (e.g. bench 100 kg; bodyweight exercises use reps, cardio uses distance, holds use seconds). Each bar fills and changes from **red** through purple to **light blue** as you get closer. Tap a goal to change or delete it.
+8. **Body weight log**: tap **Log this week's weight** (it reminds you until you've weighed in this week). You'll see your latest weight, the change since last time, a trend line and your history.
+
+**⚙ Settings → Gym**: kg or lb, and the rest time.
 
 ## Diet tracker 🥗
 

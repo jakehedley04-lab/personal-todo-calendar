@@ -1378,3 +1378,92 @@ html, body, dialog, * { touch-action: pan-x pan-y; }
 .banner-main { gap: 8px; padding: 11px 4px 11px 12px; font-size: 15.5px; }
 .banner-ico { width: 19px; height: 19px; }
 .banner-x { flex-basis: 26px; width: 26px; height: 26px; min-height: 26px; margin-right: 9px; font-size: 11px; }
+
+/* ======================================================================
+   GYM PAGE: Train / Progress, session card, workout + exercise lists,
+   ⋯ menu, floating rest timer
+   ====================================================================== */
+.gym-seg { margin: 0 0 14px; }
+.gym-seg button { min-height: 36px; font-size: 15px; }
+.group-head.with-action { display: flex; justify-content: space-between; align-items: baseline; }
+.group-head.with-action .head-action { float: none; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+.danger-link { color: var(--red) !important; }
+
+/* today's session */
+.session-card {
+  background: var(--card); border: 1px solid var(--edge); box-shadow: var(--lift); border-radius: var(--r-lg);
+  padding: 16px 16px 8px; margin-top: 4px;
+}
+.empty-session { padding-bottom: 14px; }
+.empty-session .hint { margin: 6px 0 0; font-size: 14px; }
+.session-top strong { font-family: var(--display); font-size: 19px; letter-spacing: -0.02em; }
+.session-stats { display: flex; gap: 22px; margin: 10px 0 8px; }
+.session-stats .stat { display: flex; flex-direction: column; }
+.session-stats b { font-family: var(--display); font-size: 28px; font-weight: 700; letter-spacing: -0.035em; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.session-stats small { font-size: 12.5px; color: var(--muted); }
+.session-list { list-style: none; margin: 4px -16px 0; padding: 0; border-top: 1px solid var(--edge); }
+.session-list li + li { border-top: 1px solid var(--edge); }
+.session-row, .ex-row, .wk-row-main {
+  width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; background: transparent;
+  padding: 10px 16px; min-height: 58px; border-radius: 0; font-weight: 400; color: var(--text);
+}
+.row-ico {
+  flex: 0 0 36px; height: 36px; border-radius: 11px; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--accent-soft); color: var(--accent);
+}
+.row-ico .ico { width: 20px; height: 20px; }
+.row-ico.ok { background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--ok); }
+.row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.row-text strong { font-size: 16.5px; font-weight: 600; letter-spacing: -0.015em; }
+.row-text small { font-size: 13.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chev { flex: 0 0 auto; width: 8px; height: 8px; border: solid var(--faint); border-width: 2px 2px 0 0; transform: rotate(45deg); margin-right: 4px; }
+
+/* workouts + exercises as grouped lists */
+.gym-list {
+  list-style: none; margin: 0; padding: 0; background: var(--card); border: 1px solid var(--edge);
+  box-shadow: var(--lift); border-radius: var(--r-lg); overflow: hidden;
+}
+.gym-list > li + li { border-top: 1px solid var(--edge); }
+.wk-row { display: flex; align-items: center; }
+.wk-row-main { flex: 1; min-width: 0; padding-right: 6px; min-height: 68px; }
+.wk-row .ring-wrap { flex: 0 0 46px; }
+.wk-go {
+  flex: 0 0 auto; font-size: 14px; font-weight: 600; color: #fff; background: var(--accent);
+  border-radius: 999px; padding: 6px 13px;
+}
+.wk-row.done .wk-go { background: var(--card-2); color: var(--ok); border: 1px solid var(--edge); }
+.more-btn {
+  flex: 0 0 40px; width: 40px; height: 40px; min-height: 40px; padding: 0; margin-right: 8px; border-radius: 50%;
+  background: transparent; color: var(--muted); font-size: 12px; letter-spacing: 1px;
+}
+.ex-row.done .row-ico { background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--ok); }
+.ex-row.done small { color: var(--ok); font-weight: 500; }
+.pb-chip {
+  flex: 0 0 auto; display: inline-flex; align-items: center; font-size: 13px; font-weight: 600; color: var(--orange);
+  background: color-mix(in srgb, var(--orange) 12%, transparent); border-radius: 999px; padding: 4px 9px; white-space: nowrap;
+}
+.pb-chip .ico.inline { margin-right: 0.25em; }
+.gym-search { margin: 0 0 10px; min-height: 42px !important; padding: 9px 14px !important; background: var(--card-2) !important; }
+.gym-sheet .more-dots { font-size: 12px; letter-spacing: 1px; }
+
+/* ⋯ menu */
+.action-sheet { padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+.action-title { text-align: center; color: var(--muted); font-size: 13px; font-weight: 600; margin: 0 0 10px; }
+.action-list { display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--edge); border-radius: var(--r-md); overflow: hidden; }
+.action-list button { background: transparent; border-radius: 0; min-height: 54px; font-size: 17px; font-weight: 500; color: var(--accent); }
+.action-list button + button { border-top: 1px solid var(--edge); }
+.action-list button.danger { color: var(--red); }
+.action-cancel { width: 100%; margin-top: 10px; min-height: 54px; font-size: 17px; background: var(--card); border: 1px solid var(--edge); }
+
+/* rest timer pill, right of the date */
+.rest-pill {
+  margin-left: auto; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px 0 11px;
+  border-radius: 999px; background: var(--ok); color: #062b12; font-weight: 700; font-size: 14.5px;
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--ok) 30%, transparent);
+}
+.rest-pill .ico { width: 18px; height: 18px; stroke-width: 2.1; }
+.gym-search {
+  width: 100%; font: inherit; font-size: 16px; color: var(--text); border: 1px solid var(--edge) !important; border-radius: 13px;
+  -webkit-appearance: none; appearance: none; outline: 0;
+}
+.gym-search:focus { border-color: var(--accent) !important; box-shadow: 0 0 0 3px var(--accent-soft); }

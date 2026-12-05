@@ -94,59 +94,176 @@
     }
   }
 
+  // ---------- the page: Train (log today) and Progress (stats, goals, body weight) ----------
+  const tabKey = 'gymTab';
+  G.tab = (() => { try { return localStorage.getItem(tabKey) === 'progress' ? 'progress' : 'train'; } catch { return 'train'; } })();
+  G.search = '';
+
+  /** Short "best" for a list row, e.g. "60 kg", "12 reps", "1:30", "5.2 km". */
+  function bestShort(kind, b) {
+    if (!b) return '';
+    switch (kind) {
+      case 'weights': case 'dumbbell': return fmtW(b.weight_kg);
+      case 'bodyweight': return b.weight_kg ? `${b.reps} +${fmtW(b.weight_kg)}` : `${b.reps} reps`;
+      case 'timed': return fmtTime(b.duration_sec);
+      case 'cardio': return b.distance_km != null ? `${fmtNum(b.distance_km)} km` : b.duration_sec ? fmtTime(b.duration_sec) : '';
+      default: return '';
+    }
+  }
+  const volumeOf = (ex) => ex.sets.reduce((t, x) => t + (x.weight_kg && x.reps && (ex.kind === 'weights' || ex.kind === 'dumbbell')
+    ? x.weight_kg * x.reps * (ex.kind === 'dumbbell' && !x.side ? 2 : 1) : 0), 0);
+
   function render() {
     const d = G.data;
     const isToday = d.date === d.today;
     setHeader(isToday ? formatDate(d.date) : `${formatDate(d.date)} · not today`, 'Gym');
+    const helpers = { fmtW, fmtNum, toUnit, fromUnit, unit, show };
 
-    const dateBar = el('div', { class: 'gym-datebar' },
+    const seg = el('div', { class: 'seg seg-2 gym-seg', role: 'tablist', 'aria-label': 'Gym view' },
+      [['train', 'Train'], ['progress', 'Progress']].map(([k, label]) => el('button', {
+        type: 'button', role: 'tab', 'aria-selected': String(G.tab === k), 'aria-checked': String(G.tab === k),
+        onclick: () => { G.tab = k; try { localStorage.setItem(tabKey, k); } catch { /* fine */ } render(); window.scrollTo(0, 0); },
+      }, label)));
+
+    const parts = [seg];
+    if (G.tab === 'progress') {
+      parts.push(widgets(d, helpers));
+      if (window.GymExtras) parts.push(...window.GymExtras.sections(G, helpers));
+    } else {
+      parts.push(dateBar(d, isToday), sessionCard(d, isToday), ...workoutSection(d), ...exerciseSection(d));
+    }
+    page.replaceChildren(...parts.filter(Boolean));
+  }
+
+  function dateBar(d, isToday) {
+    return el('div', { class: 'gym-datebar' },
       el('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Previous day', onclick: () => { G.date = addDays(d.date, -1); show(); } }, '‹'),
       el('span', { class: 'gym-date', text: isToday ? 'Today' : formatDate(d.date, { weekday: 'short', day: 'numeric', month: 'short' }) }),
       el('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Next day', disabled: isToday, onclick: () => { G.date = addDays(d.date, 1); show(); } }, '›'),
-      isToday ? null : el('button', { type: 'button', class: 'link-btn', onclick: () => { G.date = null; show(); } }, 'Today'));
+      isToday ? null : el('button', { type: 'button', class: 'link-btn', onclick: () => { G.date = null; show(); } }, 'Today'),
+      // Rest timer, one tap away while you train
+      el('button', { type: 'button', class: 'rest-pill', onclick: () => RestTimer.open(), 'aria-label': 'Open the rest timer' },
+        ic('timer'), el('span', { text: `Rest ${fmtTime(Number(state.settings.rest_seconds) || 90)}` })));
+  }
 
-    // Today's workout so far
+  /** What you've done on this day: totals, then each exercise (tap to add sets or fix one). */
+  function sessionCard(d, isToday) {
     const done = d.exercises.filter((e) => e.sets.length);
-    const workout = done.length
-      ? el('ul', { class: 'list' }, done.map((e) => el('li', { class: 'item' },
-        el('span', { class: 'item-icon', 'aria-hidden': 'true' }, ic(KINDS[e.kind].icon)),
-        el('button', { type: 'button', class: 'item-body', onclick: () => openExercise(e.id) },
-          el('span', { class: 'item-title', text: e.name }),
-          el('span', { class: 'item-meta', text: `${e.sets.length} set${e.sets.length > 1 ? 's' : ''} · ${summarise(e.kind, e.sets)}` })))))
-      : el('p', { class: 'nothing', text: 'Nothing logged yet. Tap an exercise below to log it.' });
+    const sets = done.reduce((t, e) => t + e.sets.length, 0);
+    const vol = Math.round(toUnit(done.reduce((t, e) => t + volumeOf(e), 0)));
+    const title = isToday ? "Today's session" : 'Session';
+    if (!done.length) {
+      return el('div', { class: 'session-card empty-session' },
+        el('div', { class: 'session-top' }, el('strong', { text: title })),
+        el('p', { class: 'hint', text: d.workouts.length
+          ? 'Nothing logged yet. Start one of your workouts below, or tap any exercise.'
+          : 'Nothing logged yet. Tap an exercise below to log your sets.' }));
+    }
+    return el('div', { class: 'session-card' },
+      el('div', { class: 'session-top' }, el('strong', { text: title })),
+      el('div', { class: 'session-stats' },
+        stat(done.length, done.length === 1 ? 'exercise' : 'exercises'),
+        stat(sets, sets === 1 ? 'set' : 'sets'),
+        vol ? stat(vol.toLocaleString('en-GB'), `${unit()} lifted`) : null),
+      el('ul', { class: 'session-list' }, done.map((e) => el('li', {},
+        el('button', { type: 'button', class: 'session-row', onclick: () => openExercise(e.id) },
+          el('span', { class: 'row-ico ok', 'aria-hidden': 'true' }, ic(KINDS[e.kind].icon)),
+          el('span', { class: 'row-text' },
+            el('strong', { text: e.name }),
+            el('small', { text: `${e.sets.length} set${e.sets.length > 1 ? 's' : ''} · ${summarise(e.kind, e.sets)}` })),
+          el('span', { class: 'chev', 'aria-hidden': 'true' }))))));
+  }
+  const stat = (n, label) => el('span', { class: 'stat' }, el('b', { text: String(n) }), el('small', { text: label }));
 
-    // Exercise buttons, plus the ＋ to add one
-    const tiles = d.exercises.map((e) => el('button', { type: 'button', class: 'ex-tile' + (e.sets.length ? ' done' : ''), onclick: () => openExercise(e.id) },
-      el('span', { class: 'ex-icon', 'aria-hidden': 'true' }, ic(KINDS[e.kind].icon)),
-      el('span', { class: 'ex-name', text: e.name }),
-      el('span', { class: 'ex-sub', text: e.sets.length ? `✓ ${e.sets.length} set${e.sets.length > 1 ? 's' : ''}` : e.last ? `Last: ${shortDate(e.last.date)}` : 'Not done yet' })));
-    tiles.push(el('button', { type: 'button', class: 'ex-tile add', onclick: openAddExercise, 'aria-label': 'Add an exercise' },
-      el('span', { class: 'ex-plus', 'aria-hidden': 'true' }), el('span', { class: 'ex-name', text: 'Add exercise' })));
-
-    // Workouts (e.g. Leg day): tap one to log all its exercises in one place
-    const wTiles = d.workouts.map((w) => {
+  /** Your workouts (e.g. Leg day): tap to start; ⋯ to start, edit or delete. */
+  function workoutSection(d) {
+    const head = el('h3', { class: 'group-head with-action' }, el('span', { text: 'Workouts' }),
+      el('button', { type: 'button', class: 'link-btn head-action', onclick: () => openBuilder() }, '＋ New'));
+    if (!d.workouts.length) {
+      return [head, el('button', { type: 'button', class: 'goal-empty', onclick: () => openBuilder() },
+        el('strong', { text: 'Build your first workout' }),
+        el('span', { text: 'Group exercises into a day like "Leg day". At the gym, tap it and just fill in the numbers.' }))];
+    }
+    const rows = d.workouts.map((w) => {
       const exs = w.exercise_ids.map((x) => d.exercises.find((e) => e.id === x)).filter(Boolean);
       const doneN = exs.filter((e) => e.sets.length).length;
-      return el('button', { type: 'button', class: 'ex-tile workout' + (doneN && doneN === exs.length ? ' done' : ''), onclick: () => openWorkout(w.id) },
-        ring(doneN, exs.length, w.emoji),
-        el('span', { class: 'ex-name', text: w.name }),
-        el('span', { class: 'ex-sub', text: doneN ? `✓ ${doneN} of ${exs.length} done` : `${exs.length} exercise${exs.length === 1 ? '' : 's'}` }));
+      const sub = doneN
+        ? (doneN === exs.length ? `All ${exs.length} done` : `${doneN} of ${exs.length} done · tap to carry on`)
+        : `${exs.length} exercise${exs.length === 1 ? '' : 's'}${exs.length ? ` · ${exs.map((e) => e.name).join(', ')}` : ''}`;
+      return el('li', { class: 'wk-row' + (doneN && doneN === exs.length ? ' done' : '') },
+        el('button', { type: 'button', class: 'wk-row-main', onclick: () => openWorkout(w.id) },
+          ring(doneN, exs.length, w.emoji),
+          el('span', { class: 'row-text' }, el('strong', { text: w.name }), el('small', { text: sub })),
+          el('span', { class: 'wk-go', text: doneN && doneN < exs.length ? 'Continue' : doneN ? 'View' : 'Start' })),
+        el('button', { type: 'button', class: 'more-btn', 'aria-label': `More for ${w.name}`, onclick: () => workoutMenu(w) },
+          el('span', { 'aria-hidden': 'true', text: '•••' })));
     });
-    wTiles.push(el('button', { type: 'button', class: 'ex-tile add', onclick: () => openBuilder(), 'aria-label': 'Build a workout' },
-      el('span', { class: 'ex-plus', 'aria-hidden': 'true' }), el('span', { class: 'ex-name', text: 'New workout' })));
-    const workouts = [el('h3', { class: 'group-head', text: 'Workouts' }),
-      d.workouts.length ? null : el('p', { class: 'hint', text: 'Build a day like "Leg day" from your exercises. Then tap it at the gym and just fill in the numbers.' }),
-      el('div', { class: 'ex-grid' }, wTiles)];
+    return [head, el('ul', { class: 'gym-list' }, rows)];
+  }
 
-    const helpers = { fmtW, fmtNum, toUnit, fromUnit, unit, show };
-    const parts = [dateBar, widgets(d, helpers), ...workouts];
-    parts.push(
-      el('h3', { class: 'group-head', text: isToday ? "Today's workout" : 'Workout' }), workout,
-      el('h3', { class: 'group-head', text: 'Exercises' }),
-      d.exercises.length ? null : el('p', { class: 'hint', text: 'No exercises yet. Tap ＋ to add your first one, e.g. "Incline bench press".' }),
-      el('div', { class: 'ex-grid' }, tiles));
-    if (window.GymExtras) parts.push(...window.GymExtras.sections(G, helpers));
-    page.replaceChildren(...parts.filter(Boolean));
+  function workoutMenu(w) {
+    actionSheet(w.name, [
+      { label: 'Start workout', run: () => openWorkout(w.id) },
+      { label: 'Edit workout', run: () => openBuilder(w) },
+      { label: 'Delete workout', danger: true, run: () => deleteWorkout(w) },
+    ]);
+  }
+  async function deleteWorkout(w) {
+    if (!window.confirm(`Delete the "${w.name}" workout? Your exercises and logged sets stay.`)) return false;
+    try { await send('DELETE', `/api/gym/workouts/${w.id}`); toast('Workout deleted'); await show(); return true; } catch (e) { toast(e.message); return false; }
+  }
+
+  /** Every exercise as a list: last time and personal best at a glance. */
+  function exerciseSection(d) {
+    const head = el('h3', { class: 'group-head with-action' }, el('span', { text: 'Exercises' }),
+      el('button', { type: 'button', class: 'link-btn head-action', onclick: openAddExercise }, '＋ Add'));
+    if (!d.exercises.length) {
+      return [head, el('button', { type: 'button', class: 'goal-empty', onclick: openAddExercise },
+        el('strong', { text: 'Add your first exercise' }),
+        el('span', { text: 'e.g. "Incline bench press". Choose its type so it asks for the right numbers.' }))];
+    }
+    const rows = d.exercises.map((e) => {
+      const sub = e.sets.length ? `✓ ${e.sets.length} set${e.sets.length > 1 ? 's' : ''} ${d.date === d.today ? 'today' : 'this day'}`
+        : e.last ? `${shortDate(e.last.date)} · ${summarise(e.kind, e.last.sets)}` : 'Not done yet';
+      const best = bestShort(e.kind, e.best);
+      return el('li', { 'data-name': e.name.toLowerCase() },
+        el('button', { type: 'button', class: 'ex-row' + (e.sets.length ? ' done' : ''), onclick: () => openExercise(e.id) },
+          el('span', { class: 'row-ico', 'aria-hidden': 'true' }, ic(KINDS[e.kind].icon)),
+          el('span', { class: 'row-text' }, el('strong', { text: e.name }), el('small', { text: sub })),
+          best ? el('span', { class: 'pb-chip' }, ic('trophy', 'inline'), best) : null));
+    });
+    const list = el('ul', { class: 'gym-list ex-list' }, rows);
+    const filter = () => {
+      const q = G.search.trim().toLowerCase();
+      let shown = 0;
+      for (const li of list.children) { const on = !q || li.dataset.name.includes(q); li.hidden = !on; if (on) shown += 1; }
+      none.hidden = shown > 0;
+    };
+    const none = el('p', { class: 'nothing', text: 'No exercise with that name.', hidden: true });
+    const search = d.exercises.length > 5 ? el('input', {
+      type: 'search', class: 'gym-search', placeholder: 'Search exercises', 'aria-label': 'Search exercises', autocomplete: 'off',
+      oninput: (ev) => { G.search = ev.target.value; filter(); },
+    }) : null;
+    if (search) search.value = G.search;
+    setTimeout(filter);
+    return [head, search, list, none];
+  }
+
+  /** A small iOS-style menu sliding up from the bottom. */
+  const menuSheet = (() => {
+    const dlg = el('dialog', { id: 'gym-menu', class: 'gym-sheet action-sheet' });
+    document.body.append(dlg);
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+    return dlg;
+  })();
+  function actionSheet(title, actions) {
+    menuSheet.replaceChildren(
+      el('p', { class: 'action-title', text: title }),
+      el('div', { class: 'action-list' }, actions.map((a) => el('button', {
+        type: 'button', class: a.danger ? 'danger' : '', onclick: () => { menuSheet.close(); a.run(); },
+      }, a.label))),
+      el('button', { type: 'button', class: 'action-cancel', onclick: () => menuSheet.close() }, 'Cancel'));
+    menuSheet.showModal();
   }
 
   // ---------- widgets at the top of the Gym page ----------
@@ -200,11 +317,7 @@
           el('span', { class: 'w-label', text: 'Training days' }),
           el('span', { class: 'w-sub', text: `${thisWeek} this week · ${s.trained.length} in 5 weeks` })),
         el('div', { class: 'adots', role: 'img', 'aria-label': `${s.trained.length} training days in the last 5 weeks` },
-          ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((x) => el('span', { class: 'adow', text: x })), dots)),
-      el('button', { type: 'button', class: 'widget wide rest-widget', onclick: () => RestTimer.open() },
-        el('span', { class: 'rest-play', 'aria-hidden': 'true' }),
-        el('span', { class: 'rw-text' }, el('strong', { text: 'Rest timer' }),
-          el('span', { class: 'w-sub', text: `${fmtTime(Number(state.settings.rest_seconds) || 90)} rest · tap when your set is done` }))));
+          ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((x) => el('span', { class: 'adow', text: x })), dots)));
   }
 
   // ---------- sheets (bottom pop-ups) ----------
@@ -425,21 +538,13 @@
         try { await send('DELETE', `/api/gym/sets/${s.id}`); await show(); } catch (e) { toast(e.message); }
       } }, '✕')));
 
-    async function editExercise() {
-      const choice = window.prompt(`Rename "${ex.name}" (or type DELETE to delete it and its history):`, ex.name);
-      if (choice === null) return;
+    async function clearDay() {
+      if (!window.confirm(`Delete all ${ex.sets.length} set${ex.sets.length > 1 ? 's' : ''} of ${ex.name} from ${isToday ? 'today' : shortDate(G.data.date)}?`)) return;
       try {
-        if (choice.trim().toUpperCase() === 'DELETE') {
-          if (!window.confirm(`Delete "${ex.name}" and all its logged sets?`)) return;
-          await send('DELETE', `/api/gym/exercises/${ex.id}`);
-          exSheet.close();
-          toast('Exercise deleted');
-        } else if (choice.trim() && choice.trim() !== ex.name) {
-          await send('PATCH', `/api/gym/exercises/${ex.id}`, { name: choice });
-          toast('Renamed');
-        }
+        for (const x of ex.sets) await send('DELETE', `/api/gym/sets/${x.id}`);
+        toast('Sets deleted');
         await show();
-      } catch (e2) { toast(e2.message); }
+      } catch (e2) { toast(e2.message); await show(); }
     }
 
     exSheet.replaceChildren(
@@ -447,9 +552,10 @@
         el('button', { type: 'button', class: 'link-btn', onclick: () => exSheet.close() }, 'Close'),
         el('div', { class: 'sheet-title' }, el('strong', {}, ic(KINDS[ex.kind].icon, 'inline'), ex.name),
           el('span', { text: isToday ? KINDS[ex.kind].label : shortDate(G.data.date) })),
-        el('button', { type: 'button', class: 'link-btn', onclick: editExercise }, 'Edit')),
+        el('button', { type: 'button', class: 'link-btn', onclick: () => openEditExercise(ex) }, 'Edit')),
       el('div', { class: 'gym-info' }, info),
-      el('h3', { class: 'group-head', text: isToday ? 'Today' : shortDate(G.data.date) }),
+      el('h3', { class: 'group-head with-action' }, el('span', { text: isToday ? 'Today' : shortDate(G.data.date) }),
+        setRows.length ? el('button', { type: 'button', class: 'link-btn head-action danger-link', onclick: clearDay }, 'Clear') : null),
       setRows.length ? el('ul', { class: 'set-list' }, setRows) : el('p', { class: 'nothing', text: 'No sets yet.' }),
       entryForm(ex, 'gx'));
     if (fresh) {
@@ -458,6 +564,46 @@
     }
   }
   exSheet.addEventListener('close', () => { openExerciseId = null; });
+
+  // ----- edit an exercise: rename, one arm at a time, or delete -----
+  const editSheet = makeSheet('gym-edit-sheet');
+  function openEditExercise(ex) {
+    let separate = !!ex.separate_arms;
+    const name = el('input', { type: 'text', id: 'gym-edit-name', maxlength: '80', autocomplete: 'off' });
+    name.value = ex.name;
+    const err = el('div', { class: 'error', role: 'alert' });
+    async function save(e) {
+      e.preventDefault();
+      try {
+        await send('PATCH', `/api/gym/exercises/${ex.id}`, { name: name.value, ...(ex.kind === 'dumbbell' ? { separate_arms: separate } : {}) });
+        editSheet.close();
+        toast('Saved');
+        await show();
+      } catch (e2) { err.textContent = e2.message; }
+    }
+    async function remove() {
+      if (!window.confirm(`Delete "${ex.name}" and all its logged sets? This can't be undone.`)) return;
+      try {
+        await send('DELETE', `/api/gym/exercises/${ex.id}`);
+        editSheet.close(); exSheet.close();
+        toast('Exercise deleted');
+        await show();
+      } catch (e2) { err.textContent = e2.message; }
+    }
+    editSheet.replaceChildren(el('form', { onsubmit: save, autocomplete: 'off' },
+      el('div', { class: 'sheet-head' },
+        el('button', { type: 'button', class: 'link-btn', onclick: () => editSheet.close() }, 'Cancel'),
+        el('div', { class: 'sheet-title' }, el('strong', { text: 'Edit exercise' }), el('span', { text: KINDS[ex.kind].label })),
+        el('button', { type: 'submit', class: 'link-btn strong' }, 'Save')),
+      el('label', { class: 'small-label', for: 'gym-edit-name', text: 'Name' }), name,
+      ex.kind === 'dumbbell' ? el('div', { class: 'switch-row' },
+        el('span', { text: 'Log each arm separately' }),
+        el('button', { type: 'button', role: 'switch', class: 'switch', 'aria-checked': String(separate), 'aria-label': 'Log each arm separately',
+          onclick: (e) => { separate = !separate; e.currentTarget.setAttribute('aria-checked', String(separate)); } })) : null,
+      err,
+      el('button', { type: 'button', class: 'block danger', onclick: remove }, 'Delete exercise')));
+    editSheet.showModal();
+  }
 
   // ---------- workouts ----------
   const wkSheet = makeSheet('gym-workout-sheet');
@@ -493,7 +639,10 @@
         el('button', { type: 'button', class: 'link-btn', onclick: () => wkSheet.close() }, 'Close'),
         el('div', { class: 'sheet-title' }, el('strong', {}, window.Icons.forEmoji(w.emoji, 'inline'), w.name),
           el('span', { text: `${doneN} of ${exs.length} done${isToday ? '' : ` · ${shortDate(G.data.date)}`}` })),
-        el('button', { type: 'button', class: 'link-btn', onclick: () => { wkSheet.close(); openBuilder(w); } }, 'Edit')),
+        el('button', { type: 'button', class: 'link-btn', onclick: () => actionSheet(w.name, [
+          { label: 'Edit workout', run: () => { wkSheet.close(); openBuilder(w); } },
+          { label: 'Delete workout', danger: true, run: async () => { if (await deleteWorkout(w)) wkSheet.close(); } },
+        ]), 'aria-label': 'Edit or delete this workout' }, el('span', { class: 'more-dots', 'aria-hidden': 'true', text: '•••' }))),
       el('button', { type: 'button', class: 'rest-launch', onclick: () => RestTimer.open() }, ic('timer', 'inline'), 'Rest timer'),
       el('p', { class: 'hint', text: 'Each exercise is filled in from last time. Change the numbers if you need to, then tap Add.' }),
       ...cards);
@@ -537,8 +686,7 @@
       } catch (ex2) { err.textContent = ex2.message; }
     }
     async function remove() {
-      if (!window.confirm(`Delete the "${workout.name}" workout? Your exercises and logged sets stay.`)) return;
-      try { await send('DELETE', `/api/gym/workouts/${workout.id}`); wbSheet.close(); toast('Workout deleted'); await show(); } catch (ex2) { err.textContent = ex2.message; }
+      if (await deleteWorkout(workout)) wbSheet.close();
     }
     wbSheet.replaceChildren(el('form', { onsubmit: save, autocomplete: 'off' },
       el('div', { class: 'sheet-head' },
