@@ -157,7 +157,7 @@ Your data is in `data\todo.db`, which is **not** in the download, so updating ne
 ## Feature guide
 
 ### The basics
-- **Add**: type in "What needs doing?" and tap the blue **＋** (or press Enter). That's a one-off **Task for tomorrow**. To change it, tap the **⚙ adjust** icon on the right of the box: choose **Task** (Today / Tomorrow / Pick date, early reminder) or **Routine** (repeating). Whatever you choose **stays chosen** for the next tasks too, until you switch tab (Today, This Month...), open the gym/diet/habits/sleep page, or refresh the page; then it goes back to "Tomorrow task".
+- **Add**: type in "What needs doing?" and tap the blue **＋** (or press Enter). That's a one-off **Task for tomorrow**. To change it, tap the **⚙ adjust** icon on the right of the box: choose **Task** (Today / Tomorrow / Pick date, early reminder) or **Routine** (repeating). Whatever you choose **stays chosen** for the next tasks too, even when you switch tabs or open the gym/diet/habits/sleep pages (the options just fold away). It only goes back to "Tomorrow task" when you open the app again or refresh the page.
 - **Tick** the circle to complete something; done items go to a collapsed **Done** section. Tap an item's name to edit or delete it.
 - **Tabs**: Today, Tomorrow, Coming Up, This Week, This Month, Goals.
 - **Routines**: set days (every day, days of the week, every few weeks, dates in the month, once a year) or **Flexible** (X times per week, with a counter that resets on Monday). Ticking a routine only completes that day; missed days never pile up. ⚙ → **All routines** lists them all.

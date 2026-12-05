@@ -42,7 +42,7 @@
       <button type="button" id="quick-note-btn" class="quick-note"><svg class="ico sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>Quick note</button>
     </div>
 
-    <!-- Add a task: type and tap ＋ (or Enter) for a Today task; ⚙ opens the options -->
+    <!-- Add a task: type and tap ＋ (or Enter) for a Tomorrow task; ⚙ opens the options -->
     <form id="add-form" class="add-card" autocomplete="off">
       <div class="add-row">
         <button type="submit" id="add-go" class="add-plus" aria-label="Add task"></button>
@@ -122,11 +122,11 @@
         <label for="edit-category">Kind</label>
         <select id="edit-category">
           <option value="task">Task</option>
-          <option value="birthday">🎂 Birthday</option>
-          <option value="anniversary">💍 Anniversary</option>
-          <option value="holiday">🎄 Holiday</option>
-          <option value="concert">🎵 Concert</option>
-          <option value="event">📅 Event</option>
+          <option value="birthday">Birthday</option>
+          <option value="anniversary">Anniversary</option>
+          <option value="holiday">Holiday</option>
+          <option value="concert">Concert</option>
+          <option value="event">Event</option>
         </select>
       </div>
       <div class="switch-row hidden" id="edit-repeat-row">
@@ -332,14 +332,14 @@
         <button type="submit" id="day-save" class="link-btn strong">Add</button>
       </div>
       <div class="kind-grid" role="radiogroup" aria-label="What is it?">
-        <button type="button" role="radio" data-kind="birthday"><span aria-hidden="true">🎂</span>Birthday</button>
-        <button type="button" role="radio" data-kind="anniversary"><span aria-hidden="true">💍</span>Anniversary</button>
-        <button type="button" role="radio" data-kind="holiday"><span aria-hidden="true">🎄</span>Holiday</button>
-        <button type="button" role="radio" data-kind="concert"><span aria-hidden="true">🎵</span>Concert</button>
-        <button type="button" role="radio" data-kind="event"><span aria-hidden="true">📅</span>Event</button>
-        <button type="button" role="radio" data-kind="task"><span aria-hidden="true">✅</span>Task</button>
+        <button type="button" role="radio" data-kind="birthday"><span aria-hidden="true"></span>Birthday</button>
+        <button type="button" role="radio" data-kind="anniversary"><span aria-hidden="true"></span>Anniversary</button>
+        <button type="button" role="radio" data-kind="holiday"><span aria-hidden="true"></span>Holiday</button>
+        <button type="button" role="radio" data-kind="concert"><span aria-hidden="true"></span>Concert</button>
+        <button type="button" role="radio" data-kind="event"><span aria-hidden="true"></span>Event</button>
+        <button type="button" role="radio" data-kind="task"><span aria-hidden="true"></span>Task</button>
       </div>
-      <p class="hint center">Tip: hold down a button to change its emoji.</p>
+      <p class="hint center">Tip: hold down a button to change its icon.</p>
       <label for="day-name" class="small-label">Name</label>
       <input id="day-name" type="text" maxlength="200" enterkeyhint="done">
       <div class="switch-row" id="day-repeat-row">
@@ -363,12 +363,12 @@
   <dialog id="emoji-sheet" aria-labelledby="emoji-title">
     <div class="sheet-head">
       <button type="button" id="emoji-cancel" class="link-btn">Cancel</button>
-      <div class="sheet-title"><strong id="emoji-title">Emoji</strong><span>Pick a new one</span></div>
+      <div class="sheet-title"><strong id="emoji-title">Icon</strong><span>Pick a new one</span></div>
       <button type="button" id="emoji-reset" class="link-btn">Reset</button>
     </div>
     <div class="emoji-current" id="emoji-current" aria-live="polite"></div>
     <div class="emoji-grid" id="emoji-grid" role="listbox" aria-label="Emojis"></div>
-    <label class="small-label" for="emoji-input">Or use any emoji</label>
+    <label class="small-label" for="emoji-input">Or use an emoji instead</label>
     <div class="input-row">
       <input id="emoji-input" type="text" maxlength="16" autocomplete="off" placeholder="Tap, then use the emoji keyboard">
       <button type="button" id="emoji-use" class="primary">Use</button>
@@ -387,6 +387,7 @@
   </dialog>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="/icons.js"></script>
   <script src="/wheel.js"></script>
   <script src="/routine-editor.js"></script>
   <script src="/app.js"></script>

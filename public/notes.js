@@ -1,4 +1,4 @@
-// Quick notes: the "Quick note" button above the add box, and the 📝 notes list at the top right.
+// Quick notes: the "Quick note" button above the add box, and the notes list at the top right.
 (function () {
   'use strict';
   const { api, send, el, formatDate, toast, state } = window.App;
@@ -40,7 +40,7 @@
       try {
         if (editing) await send('PATCH', `/api/notes/${note.id}`, { body: text.value });
         else await send('POST', '/api/notes', { body: text.value, date: forDate });
-        toast(editing ? 'Note saved' : '📝 Note saved');
+        toast('Note saved');
         editor.close();
       } catch (ex) { err.textContent = ex.message; }
     }
@@ -113,7 +113,7 @@
     listSheet.replaceChildren(
       el('div', { class: 'sheet-head' },
         el('button', { type: 'button', class: 'link-btn', onclick: () => listSheet.close() }, 'Close'),
-        el('div', { class: 'sheet-title' }, el('strong', { text: '📝 Notes' }), el('span', { text: `${data.notes.length} ${query ? 'found' : 'saved'}` })),
+        el('div', { class: 'sheet-title' }, el('strong', { text: 'Notes' }), el('span', { text: `${data.notes.length} ${query ? 'found' : 'saved'}` })),
         el('button', { type: 'button', class: 'round-add', 'aria-label': 'New note',
           onclick: () => { listSheet.close(); openEditor({ onDone: openList }); } })),
       search,

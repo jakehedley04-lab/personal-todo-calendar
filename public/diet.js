@@ -2,6 +2,7 @@
 (function () {
   'use strict';
   const { api, send, el, formatDate, toast, setHeader } = window.App;
+  const ic = (name, cls) => window.Icons.svg(name, cls); // line icons (icons.js)
   const page = document.getElementById('page-diet');
 
   const MACROS = [
@@ -58,10 +59,10 @@
     const s = d.streaks;
     const streaks = el('div', { class: 'streaks' },
       el('div', { class: 'streak' + (s.diet ? ' on' : '') },
-        el('span', { class: 'streak-num', text: `${s.diet ? '🔥' : '·'} ${s.diet}` }),
+        el('span', { class: 'streak-num' }, ic('flame', 'streak-ico'), String(s.diet)),
         el('span', { class: 'streak-label', text: s.diet === 1 ? 'day: full list eaten' : 'days in a row: full list eaten' })),
       el('div', { class: 'streak' + (s.water ? ' on water' : '') },
-        el('span', { class: 'streak-num', text: `${s.water ? '💧' : '·'} ${s.water}` }),
+        el('span', { class: 'streak-num' }, ic('drop', 'streak-ico'), String(s.water)),
         el('span', { class: 'streak-label', text: s.water === 1 ? 'day: water goal hit' : 'days in a row: water goal hit' })));
 
     // Food checklist
@@ -101,7 +102,7 @@
       await send('POST', `/api/diet/foods/${f.id}/eaten`, { date: D.data.date, eaten });
       const before = D.data.streaks.diet;
       await show();
-      if (D.data.streaks.diet > before) toast(`🔥 ${D.data.streaks.diet}-day streak!`);
+      if (D.data.streaks.diet > before) toast(`${D.data.streaks.diet}-day streak!`);
     } catch (err) { toast(err.message); show(); }
   }
 
@@ -113,7 +114,7 @@
       const before = w.glasses;
       try {
         await send('PUT', `/api/diet/water/${d.date}`, { glasses: Math.max(0, Math.min(40, n)) });
-        if (before < w.target && n >= w.target) toast('💧 Water goal hit!');
+        if (before < w.target && n >= w.target) toast('Water goal hit!');
         await show();
       } catch (err) { toast(err.message); }
     };
@@ -178,7 +179,7 @@
     const segHint = el('p', { class: 'hint' });
     function drawSeg() {
       seg.replaceChildren(
-        el('button', { type: 'button', role: 'radio', 'aria-checked': String(everyday), onclick: () => { everyday = true; drawSeg(); } }, '🔁 Every day'),
+        el('button', { type: 'button', role: 'radio', 'aria-checked': String(everyday), onclick: () => { everyday = true; drawSeg(); } }, 'Every day'),
         el('button', { type: 'button', role: 'radio', 'aria-checked': String(!everyday), onclick: () => { everyday = false; drawSeg(); } },
           isToday ? '1️⃣ Just today' : `1️⃣ Just ${short(d.date)}`));
       segHint.textContent = everyday ? 'Stays on your list every day until you remove it.' : 'Only on this day\'s list.';
@@ -197,7 +198,7 @@
         if (editing) await send('PATCH', `/api/diet/foods/${food.id}`, body);
         else await send('POST', '/api/diet/foods', { ...body, everyday, date: d.date });
         sheet.close();
-        toast(editing ? 'Saved' : `🥗 ${name.value.trim()} added`);
+        toast(editing ? 'Saved' : `${name.value.trim()} added`);
         await show();
       } catch (ex) { err.textContent = ex.message; }
     }

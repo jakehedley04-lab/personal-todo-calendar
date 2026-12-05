@@ -3,6 +3,7 @@
 (function () {
   'use strict';
   const { api, send, el, formatDate, shortDate, toast, state, setHeader } = window.App;
+  const ic = (name, cls) => window.Icons.svg(name, cls); // line icons (icons.js)
   const page = document.getElementById('page-gym');
 
   // ---------- units & formatting ----------
@@ -22,11 +23,11 @@
   }
 
   const KINDS = {
-    weights: { icon: '🏋️', label: 'Weights', hint: 'Barbell, machine or cable' },
-    dumbbell: { icon: '💪', label: 'Dumbbells', hint: 'Weight per dumbbell' },
-    bodyweight: { icon: '🤸', label: 'Bodyweight', hint: 'Pull-ups, dips, push-ups' },
-    cardio: { icon: '🏃', label: 'Cardio', hint: 'Treadmill, bike, rower' },
-    timed: { icon: '⏱️', label: 'Timed hold', hint: 'Plank, wall sit' },
+    weights: { icon: 'barbell', label: 'Weights', hint: 'Barbell, machine or cable' },
+    dumbbell: { icon: 'dumbbell', label: 'Dumbbells', hint: 'Weight per dumbbell' },
+    bodyweight: { icon: 'figure', label: 'Bodyweight', hint: 'Pull-ups, dips, push-ups' },
+    cardio: { icon: 'activity', label: 'Cardio', hint: 'Treadmill, bike, rower' },
+    timed: { icon: 'timer', label: 'Timed hold', hint: 'Plank, wall sit' },
   };
 
   /** One set as text, e.g. "60 kg × 8", "12 kg each × 10 (L)", "30:00 · 5.2 km". */
@@ -108,7 +109,7 @@
     const done = d.exercises.filter((e) => e.sets.length);
     const workout = done.length
       ? el('ul', { class: 'list' }, done.map((e) => el('li', { class: 'item' },
-        el('span', { class: 'item-icon', 'aria-hidden': 'true', text: KINDS[e.kind].icon }),
+        el('span', { class: 'item-icon', 'aria-hidden': 'true' }, ic(KINDS[e.kind].icon)),
         el('button', { type: 'button', class: 'item-body', onclick: () => openExercise(e.id) },
           el('span', { class: 'item-title', text: e.name }),
           el('span', { class: 'item-meta', text: `${e.sets.length} set${e.sets.length > 1 ? 's' : ''} · ${summarise(e.kind, e.sets)}` })))))
@@ -116,7 +117,7 @@
 
     // Exercise buttons, plus the ＋ to add one
     const tiles = d.exercises.map((e) => el('button', { type: 'button', class: 'ex-tile' + (e.sets.length ? ' done' : ''), onclick: () => openExercise(e.id) },
-      el('span', { class: 'ex-icon', 'aria-hidden': 'true', text: KINDS[e.kind].icon }),
+      el('span', { class: 'ex-icon', 'aria-hidden': 'true' }, ic(KINDS[e.kind].icon)),
       el('span', { class: 'ex-name', text: e.name }),
       el('span', { class: 'ex-sub', text: e.sets.length ? `✓ ${e.sets.length} set${e.sets.length > 1 ? 's' : ''}` : e.last ? `Last: ${shortDate(e.last.date)}` : 'Not done yet' })));
     tiles.push(el('button', { type: 'button', class: 'ex-tile add', onclick: openAddExercise, 'aria-label': 'Add an exercise' },
@@ -163,10 +164,8 @@
     svg.append(svgEl('circle', { cx: 24, cy: 24, r, class: 'ring-track' }));
     const arc = svgEl('circle', { cx: 24, cy: 24, r, class: 'ring-arc', 'stroke-dasharray': `${total ? (done / total) * c : 0} ${c}`, transform: 'rotate(-90 24 24)' });
     svg.append(arc);
-    const t = svgEl('text', { x: 24, y: 25, 'text-anchor': 'middle', 'dominant-baseline': 'middle', class: 'ring-text' });
-    t.textContent = inner;
-    svg.append(t);
-    return svg;
+    // the workout's icon sits in the middle of the ring
+    return el('span', { class: 'ring-wrap', 'aria-hidden': 'true' }, svg, window.Icons.forEmoji(inner, 'ring-ico'));
   }
 
   function widgets(d, h) {
@@ -232,7 +231,7 @@
     function drawKinds() {
       kindGrid.replaceChildren(...Object.entries(KINDS).map(([k, v]) => el('button', {
         type: 'button', role: 'radio', 'aria-checked': String(k === kind), onclick: () => { kind = k; drawKinds(); },
-      }, el('span', { class: 'k-icon', 'aria-hidden': 'true', text: v.icon }),
+      }, el('span', { class: 'k-icon', 'aria-hidden': 'true' }, ic(v.icon)),
       el('span', { class: 'k-text' }, el('strong', { text: v.label }), el('small', { text: v.hint })))));
       armsRow.hidden = kind !== 'dumbbell';
     }
@@ -242,7 +241,7 @@
       try {
         const r = await send('POST', '/api/gym/exercises', { name: name.value, kind, separate_arms: separate });
         addSheet.close();
-        toast(`${KINDS[kind].icon} ${r.exercise.name} added`);
+        toast(`${r.exercise.name} added`);
         await show();
         openExercise(r.exercise.id);
       } catch (ex) { err.textContent = ex.message; }
@@ -391,7 +390,7 @@
       addBtn.disabled = true;
       try {
         const r = await send('POST', `/api/gym/exercises/${ex.id}/sets`, { date: G.data.date, sets: collect() });
-        if (r.new_pb) toast('🏆 New personal best!'); else toast(`Logged ${r.sets.length} set${r.sets.length > 1 ? 's' : ''}`);
+        if (r.new_pb) toast('New personal best!'); else toast(`Logged ${r.sets.length} set${r.sets.length > 1 ? 's' : ''}`);
         await show();
       } catch (ex2) {
         err.textContent = ex2.message;
@@ -402,7 +401,7 @@
 
     return el('form', { class: 'gym-entry', onsubmit: submit, autocomplete: 'off' }, rows, err,
       el('div', { class: 'gym-entry-actions' },
-        el('button', { type: 'button', class: 'rest-mini', onclick: () => RestTimer.open() }, '⏱️ Rest'),
+        el('button', { type: 'button', class: 'rest-mini', onclick: () => RestTimer.open() }, ic('timer', 'inline'), 'Rest'),
         addBtn));
   }
 
@@ -415,7 +414,7 @@
     // --- info: last time and best ---
     const info = [];
     if (last) info.push(el('p', { class: 'gym-last' }, el('strong', { text: `Last time (${shortDate(last.date)}): ` }), summarise(ex.kind, last.sets)));
-    if (ex.best) info.push(el('p', { class: 'gym-best' }, '🏆 Best: ', describeSet(ex.kind, ex.best), el('span', { class: 'muted', text: ` (${shortDate(ex.best.date)})` })));
+    if (ex.best) info.push(el('p', { class: 'gym-best' }, ic('trophy', 'inline'), 'Best: ', describeSet(ex.kind, ex.best), el('span', { class: 'muted', text: ` (${shortDate(ex.best.date)})` })));
     if (!info.length) info.push(el('p', { class: 'hint', text: 'First time! Log your sets below.' }));
 
     // --- today's sets ---
@@ -446,7 +445,7 @@
     exSheet.replaceChildren(
       el('div', { class: 'sheet-head' },
         el('button', { type: 'button', class: 'link-btn', onclick: () => exSheet.close() }, 'Close'),
-        el('div', { class: 'sheet-title' }, el('strong', { text: `${KINDS[ex.kind].icon} ${ex.name}` }),
+        el('div', { class: 'sheet-title' }, el('strong', {}, ic(KINDS[ex.kind].icon, 'inline'), ex.name),
           el('span', { text: isToday ? KINDS[ex.kind].label : shortDate(G.data.date) })),
         el('button', { type: 'button', class: 'link-btn', onclick: editExercise }, 'Edit')),
       el('div', { class: 'gym-info' }, info),
@@ -485,17 +484,17 @@
       el('div', { class: 'wk-head' },
         el('span', { class: 'wk-num', text: ex.sets.length ? '✓' : String(i + 1) }),
         el('div', { class: 'wk-title' },
-          el('strong', { text: `${KINDS[ex.kind].icon} ${ex.name}` }),
+          el('strong', {}, ic(KINDS[ex.kind].icon, 'inline'), ex.name),
           el('span', { class: 'item-meta', text: ex.sets.length ? `Done: ${summarise(ex.kind, ex.sets)}`
             : ex.last ? `Last time (${shortDate(ex.last.date)}): ${summarise(ex.kind, ex.last.sets)}` : 'First time' }))),
       entryForm(ex, `wk${ex.id}`)));
     wkSheet.replaceChildren(
       el('div', { class: 'sheet-head' },
         el('button', { type: 'button', class: 'link-btn', onclick: () => wkSheet.close() }, 'Close'),
-        el('div', { class: 'sheet-title' }, el('strong', { text: `${w.emoji} ${w.name}` }),
+        el('div', { class: 'sheet-title' }, el('strong', {}, window.Icons.forEmoji(w.emoji, 'inline'), w.name),
           el('span', { text: `${doneN} of ${exs.length} done${isToday ? '' : ` · ${shortDate(G.data.date)}`}` })),
         el('button', { type: 'button', class: 'link-btn', onclick: () => { wkSheet.close(); openBuilder(w); } }, 'Edit')),
-      el('button', { type: 'button', class: 'rest-launch', onclick: () => RestTimer.open() }, '⏱️ Rest timer'),
+      el('button', { type: 'button', class: 'rest-launch', onclick: () => RestTimer.open() }, ic('timer', 'inline'), 'Rest timer'),
       el('p', { class: 'hint', text: 'Each exercise is filled in from last time. Change the numbers if you need to, then tap Add.' }),
       ...cards);
     wkSheet.scrollTop = scroll;
@@ -515,14 +514,14 @@
       emojiRow.replaceChildren(...EMOJIS.map((e) => el('button', {
         type: 'button', role: 'radio', 'aria-checked': String(e === emoji), 'aria-label': e,
         onclick: () => { emoji = e; draw(); },
-      }, e)));
+      }, window.Icons.forEmoji(e))));
       exList.replaceChildren(...(G.data.exercises.length ? G.data.exercises.map((ex) => {
         const n = chosen.indexOf(ex.id);
         return el('button', {
           type: 'button', class: 'wb-ex', 'aria-pressed': String(n >= 0),
           onclick: () => { chosen = n >= 0 ? chosen.filter((x) => x !== ex.id) : [...chosen, ex.id]; draw(); },
         }, el('span', { class: 'wb-order', text: n >= 0 ? String(n + 1) : '' }),
-        el('span', { class: 'wb-ex-name', text: `${KINDS[ex.kind].icon} ${ex.name}` }));
+        el('span', { class: 'wb-ex-name' }, ic(KINDS[ex.kind].icon, 'inline'), ex.name));
       }) : [el('p', { class: 'hint', text: 'You have no exercises yet.' }),
         el('button', { type: 'button', class: 'block', onclick: () => { wbSheet.close(); openAddExercise(); } }, '＋ Add an exercise first')]));
     }
@@ -533,7 +532,7 @@
       try {
         const r = editing ? await send('PATCH', `/api/gym/workouts/${workout.id}`, body) : await send('POST', '/api/gym/workouts', body);
         wbSheet.close();
-        toast(`${r.workout.emoji} ${r.workout.name} saved`);
+        toast(`${r.workout.name} saved`);
         await show();
       } catch (ex2) { err.textContent = ex2.message; }
     }

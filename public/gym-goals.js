@@ -2,6 +2,7 @@
 (function () {
   'use strict';
   const { send, el, shortDate, toast } = window.App;
+  const ic = (name, cls) => window.Icons.svg(name, cls); // line icons (icons.js)
 
   // ---------- colours: red at the start, light blue when you reach the goal ----------
   // Goes the "purple way" round the colour wheel (red -> pink -> purple -> blue),
@@ -69,13 +70,14 @@
       fill.style.width = `${Math.max(pct, 2)}%`;
       // Fade from red through to the current colour along the same red -> purple -> blue path.
       fill.style.background = `linear-gradient(90deg, ${[0, 0.25, 0.5, 0.75, 1].map((f) => goalColour(g.progress * f)).join(', ')})`;
-      const name = g.kind === 'body_weight' ? '⚖️ Body weight' : `${(window.GymUI.KINDS[g.exercise_kind] || {}).icon || '🏋️'} ${g.exercise_name}`;
-      const status = g.reached ? '🎉 Goal reached!' : g.current_value === null ? 'Not logged yet' : `${pct}% of the way`;
+      const name = g.kind === 'body_weight' ? 'Body weight' : g.exercise_name;
+      const nameIcon = g.kind === 'body_weight' ? 'scale' : (window.GymUI.KINDS[g.exercise_kind] || {}).icon || 'barbell';
+      const status = g.reached ? 'Goal reached!' : g.current_value === null ? 'Not logged yet' : `${pct}% of the way`;
       const pctEl = el('span', { class: 'gbar-pct', text: `${pct}%` });
       pctEl.style.color = colour;
       return el('button', { type: 'button', class: 'goal-row' + (g.reached ? ' reached' : ''), onclick: () => openGoal(G, h, g) },
         el('div', { class: 'gbar-top' },
-          el('span', { class: 'gbar-name', text: name }),
+          el('span', { class: 'gbar-name' }, ic(nameIcon, 'inline'), name),
           pctEl),
         el('div', { class: 'gbar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(pct),
           'aria-label': `${name}: ${pct}%` }, fill),
@@ -92,7 +94,7 @@
     const latest = ws[0];
     const thisWeek = latest && latest.date >= mondayOf(d.today);
     const logBtn = el('button', { type: 'button', class: thisWeek ? 'weigh-btn' : 'weigh-btn primary', onclick: () => openWeight(G, h) },
-      thisWeek ? 'Update weight' : "⚖️ Log this week's weight");
+      thisWeek ? 'Update weight' : [ic('scale', 'inline'), "Log this week's weight"]);
     if (!latest) {
       return el('div', { class: 'weight-card' },
         el('p', { class: 'hint', text: 'Weigh yourself once a week (same day and time is best) to see your trend.' }), logBtn);
@@ -161,7 +163,7 @@
       try {
         await send('PUT', `/api/gym/weights/${dateField.value || d.today}`, { weight_kg: h.fromUnit(v) });
         weightSheet.close();
-        toast('⚖️ Weight saved');
+        toast('Weight saved');
         await h.show();
       } catch (ex) { err.textContent = ex.message; }
     }
@@ -211,16 +213,16 @@
 
     const typeSeg = el('div', { class: 'seg seg-2', role: 'radiogroup', 'aria-label': 'Goal type' });
     const exSelect = el('select', { id: 'goal-ex', 'aria-label': 'Exercise' },
-      d.exercises.map((e) => el('option', { value: String(e.id), selected: e.id === Number(exId) }, `${window.GymUI.KINDS[e.kind].icon} ${e.name}`)));
+      d.exercises.map((e) => el('option', { value: String(e.id), selected: e.id === Number(exId) }, e.name)));
     exSelect.addEventListener('change', () => { exId = exSelect.value; draw(); });
     const exWrap = el('div', {}, el('label', { class: 'small-label', for: 'goal-ex', text: 'Exercise' }), exSelect);
 
     function draw() {
       typeSeg.replaceChildren(
         el('button', { type: 'button', role: 'radio', 'aria-checked': String(kind === 'body_weight'), disabled: editing && kind !== 'body_weight',
-          onclick: () => { kind = 'body_weight'; draw(); } }, '⚖️ Body weight'),
+          onclick: () => { kind = 'body_weight'; draw(); } }, ic('scale', 'inline'), 'Body weight'),
         el('button', { type: 'button', role: 'radio', 'aria-checked': String(kind === 'exercise'), disabled: editing && kind !== 'exercise',
-          onclick: () => { kind = 'exercise'; draw(); } }, '🏋️ Exercise'));
+          onclick: () => { kind = 'exercise'; draw(); } }, ic('barbell', 'inline'), 'Exercise'));
       exWrap.hidden = kind !== 'exercise';
       exSelect.disabled = editing;
       const m = metricOf();
@@ -244,7 +246,7 @@
           await send('POST', '/api/gym/goals', { ...body, kind, exercise_id: kind === 'exercise' ? Number(exId) : null });
         }
         goalSheet.close();
-        toast(editing ? 'Goal updated' : '🎯 Goal set');
+        toast(editing ? 'Goal updated' : 'Goal set');
         await h.show();
       } catch (ex) { err.textContent = ex.message; }
     }

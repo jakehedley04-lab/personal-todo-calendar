@@ -2,6 +2,7 @@
 (function () {
   'use strict';
   const { api, send, el, formatDate, toast, setHeader } = window.App;
+  const ic = (name, cls) => window.Icons.svg(name, cls); // line icons (icons.js)
   const page = document.getElementById('page-habits');
   const H = { data: null };
   const DOW = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
@@ -21,7 +22,7 @@
       H.data = await send('POST', `/api/habits/${h.id}/done`, { date, done });
       render();
       const now = H.data.habits.find((x) => x.id === h.id);
-      if (now && now.streak > before && now.streak > 1) toast(`🔥 ${now.streak}-day streak!`);
+      if (now && now.streak > before && now.streak > 1) toast(`${now.streak}-day streak!`);
     } catch (err) { toast(err.message); }
   }
 
@@ -44,10 +45,10 @@
       return el('article', { class: 'habit-card' + (h.done_today ? ' done' : '') },
         el('div', { class: 'habit-top' },
           el('button', { type: 'button', class: 'habit-name', onclick: () => openHabit(h) },
-            el('span', { class: 'habit-emoji', 'aria-hidden': 'true', text: h.emoji }),
+            el('span', { class: 'habit-emoji', 'aria-hidden': 'true' }, window.Icons.forEmoji(h.emoji)),
             el('span', { class: 'habit-text' },
               el('strong', { text: h.name }),
-              el('small', { text: `${h.streak ? `🔥 ${h.streak} day${h.streak > 1 ? 's' : ''}` : 'No streak yet'} · best ${h.best} · ${h.rate30}% this month` }))),
+              el('small', {}, h.streak ? [ic('flame', 'inline'), `${h.streak} day${h.streak > 1 ? 's' : ''}`] : 'No streak yet', ` · best ${h.best} · ${h.rate30}% this month`))),
           el('button', {
             type: 'button', class: 'check habit-check', role: 'checkbox', 'aria-checked': String(h.done_today),
             'aria-label': `${h.done_today ? 'Untick' : 'Tick'} ${h.name} for today`,
@@ -78,7 +79,7 @@
     const row = el('div', { class: 'wb-emojis', role: 'radiogroup', 'aria-label': 'Icon' });
     const draw = () => row.replaceChildren(...H.data.emojis.map((e) => el('button', {
       type: 'button', role: 'radio', 'aria-checked': String(e === emoji), 'aria-label': e, onclick: () => { emoji = e; draw(); },
-    }, e)));
+    }, window.Icons.forEmoji(e))));
     draw();
     async function save(e) {
       e.preventDefault();
@@ -86,7 +87,7 @@
         H.data = editing ? await send('PATCH', `/api/habits/${h.id}`, { name: name.value, emoji })
           : await send('POST', '/api/habits', { name: name.value, emoji });
         sheet.close();
-        toast(editing ? 'Saved' : `${emoji} Habit added`);
+        toast(editing ? 'Saved' : 'Habit added');
         render();
       } catch (ex) { err.textContent = ex.message; }
     }

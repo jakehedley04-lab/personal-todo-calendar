@@ -1294,3 +1294,54 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.55); -webkit-backdrop-filter: blu
 .sleep-card .num-field input[type=time] { font-size: 19px; padding: 8px 6px; }
 .theme-seg { margin: 0; }
 .faces button[aria-checked=true] { border-color: var(--accent); background: var(--accent-soft); }
+
+/* ======================================================================
+   LINE ICONS in place of emoji (icons.js)
+   ====================================================================== */
+.ico.inline { width: 1.1em; height: 1.1em; vertical-align: -0.2em; margin-right: 0.35em; flex: 0 0 auto; }
+.ico-emoji { line-height: 1; }
+.item-icon { color: var(--accent); }
+.item-icon .ico { width: 23px; height: 23px; }
+.is-done .item-icon { color: var(--muted); }
+.ex-icon .ico { width: 26px; height: 26px; color: var(--accent); }
+.k-icon .ico { width: 28px; height: 28px; color: var(--accent); }
+.kind-grid button span .ico { width: 26px; height: 26px; }
+.kind-grid button { color: var(--text); }
+.kind-grid button span { color: var(--accent); }
+.habit-emoji { display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 13px;
+  background: var(--accent-soft); color: var(--accent); flex: 0 0 auto; font-size: 24px; }
+.habit-emoji .ico { width: 23px; height: 23px; }
+.event-emoji { display: inline-flex; vertical-align: -0.2em; color: var(--accent); }
+.event-emoji .ico { width: 1.15em; height: 1.15em; }
+.emoji-current { display: flex; justify-content: center; color: var(--accent); }
+.emoji-current .ico { width: 56px; height: 56px; stroke-width: 1.4; }
+.emoji-choice { display: inline-flex; align-items: center; justify-content: center; color: var(--text); }
+.emoji-choice .ico { width: 26px; height: 26px; }
+.emoji-choice[aria-selected=true] { color: var(--accent); }
+.wb-emojis button { display: inline-flex; align-items: center; justify-content: center; color: var(--text); background: var(--card-2); border: 1.5px solid var(--edge); }
+:where(:root[data-theme=dark]) .wb-emojis button { background: var(--card-2); }
+.wb-emojis button .ico { width: 23px; height: 23px; }
+.wb-emojis button[aria-checked=true] { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.prompt-icon { display: flex; justify-content: center; color: var(--accent); }
+.prompt-icon .ico { width: 44px; height: 44px; stroke-width: 1.5; }
+.face { display: flex; justify-content: center; color: var(--muted); }
+.face .ico { width: 30px; height: 30px; stroke-width: 1.5; }
+.face .ico .eyes { stroke-width: 2.6; }
+.faces button[aria-checked=true] .face { color: var(--accent); }
+.streak-num { display: inline-flex; align-items: center; gap: 6px; }
+.streak-ico { width: 24px; height: 24px; stroke-width: 1.9; }
+.streak .streak-num .streak-ico { color: var(--muted); }
+.streak.on .streak-num .streak-ico { color: inherit; }
+.ring-wrap { position: relative; display: inline-flex; width: 46px; height: 46px; align-items: center; justify-content: center; }
+.ring-wrap .ring { position: absolute; inset: 0; }
+.ring-wrap .ring-ico { position: relative; width: 21px; height: 21px; color: var(--text); }
+.ring-wrap .ico-emoji.ring-ico { font-size: 18px; width: auto; height: auto; }
+.ex-tile.done .ring-ico { color: var(--ok); }
+.goal-name .goal-ico { color: var(--red); }
+.cal-modes button .ico.inline { margin-right: 0.25em; }
+@media (max-width: 420px) { .cal-modes button .ico.inline { width: 1em; height: 1em; margin-right: 0.2em; } }
+.gym-best .ico.inline, .gbar-name .ico.inline { color: inherit; }
+.weight-line .ico.inline, .diet-line .ico.inline { color: var(--accent); }
+.rest-launch .ico.inline, .rest-mini .ico.inline { margin-right: 0.3em; }
+.habit-text small .ico.inline { color: var(--orange); margin-right: 0.2em; }
+#rs-label .ico.inline { color: var(--accent); }

@@ -2,9 +2,10 @@
 (function () {
   'use strict';
   const { api, send, el, formatDate, toast, setHeader } = window.App;
+  const ic = (name, cls) => window.Icons.svg(name, cls); // line icons (icons.js)
   const page = document.getElementById('page-sleep');
 
-  const FACES = [[1, '😫', 'Awful'], [2, '😕', 'Poor'], [3, '😐', 'OK'], [4, '🙂', 'Good'], [5, '😄', 'Great']];
+  const FACES = [[1, 'face1', 'Awful'], [2, 'face2', 'Poor'], [3, 'face3', 'OK'], [4, 'face4', 'Good'], [5, 'face5', 'Great']]; // [value, line icon, label]
   const FEEL_COLOUR = { 1: 'var(--red)', 2: 'var(--orange)', 3: 'var(--yellow)', 4: '#5ac8fa', 5: 'var(--ok)' };
   const hm = (min) => (min == null ? '–' : `${Math.floor(min / 60)}h ${String(min % 60).padStart(2, '0')}m`);
   const short = (iso) => formatDate(iso, { weekday: 'short', day: 'numeric', month: 'short' });
@@ -51,7 +52,7 @@
     const drawFaces = () => faces.replaceChildren(...FACES.map(([v, f, label]) => el('button', {
       type: 'button', role: 'radio', 'aria-checked': String(feeling === v), 'aria-label': label,
       onclick: () => { feeling = feeling === v ? null : v; drawFaces(); },
-    }, el('span', { class: 'face', text: f }), el('small', { text: label }))));
+    }, el('span', { class: 'face' }, ic(f)), el('small', { text: label }))));
     drawFaces();
 
     const dream = el('textarea', { id: 'sl-dream', rows: '3', maxlength: '5000', placeholder: 'What did you dream about? Leave blank if nothing.' });
@@ -62,7 +63,7 @@
       ev.preventDefault();
       try {
         await send('PUT', `/api/sleep/${d.date}`, { bedtime: bed.value || null, wake_time: wake.value || null, feeling, dream: dream.value });
-        toast(e ? 'Updated' : '🌙 Sleep logged');
+        toast(e ? 'Updated' : 'Sleep logged');
         await show();
       } catch (ex) { err.textContent = ex.message; }
     }
@@ -84,7 +85,7 @@
         el('label', { class: 'num-field', for: 'sl-wake' }, el('span', { text: 'Woke up' }), wake)),
       total,
       el('p', { class: 'small-label', text: 'How did you feel waking up?' }), faces,
-      el('label', { class: 'small-label', for: 'sl-dream', text: '🌙 Dream journal' }), dream,
+      el('label', { class: 'small-label', for: 'sl-dream', text: 'Dream journal' }), dream,
       err,
       el('div', { class: 'add-actions' },
         e ? el('button', { type: 'button', class: 'danger', onclick: remove }, 'Delete') : el('span'),
@@ -95,7 +96,7 @@
     const st = d.stats;
     const statRow = el('div', { class: 'streaks' },
       el('div', { class: 'streak on water' }, el('span', { class: 'streak-num', text: hm(st.avg_minutes) }), el('span', { class: 'streak-label', text: `average a night (${st.nights} logged this week)` })),
-      el('div', { class: 'streak on' }, el('span', { class: 'streak-num', text: st.avg_feeling == null ? '–' : `${FACES[Math.round(st.avg_feeling) - 1][1]} ${st.avg_feeling}` }), el('span', { class: 'streak-label', text: 'average feeling out of 5' })));
+      el('div', { class: 'streak on' }, el('span', { class: 'streak-num' }, st.avg_feeling == null ? '–' : [ic(FACES[Math.round(st.avg_feeling) - 1][1], 'streak-ico'), String(st.avg_feeling)]), el('span', { class: 'streak-label', text: 'average feeling out of 5' })));
 
     const dreams = d.dreams.length
       ? el('div', { class: 'note-cards' }, d.dreams.map((x) => el('button', {
@@ -106,8 +107,8 @@
     page.replaceChildren(dateBar, form,
       el('h3', { class: 'group-head', text: 'This week' }), statRow,
       el('h3', { class: 'group-head', text: 'Last 14 nights' }), bars,
-      el('p', { class: 'cal-legend' }, FACES.map(([v, f]) => { const s = el('span', { class: 'dot' }); s.style.background = FEEL_COLOUR[v]; return [s, ` ${f} `]; }).flat()),
-      el('h3', { class: 'group-head', text: '🌙 Dream journal' }), dreams);
+      el('p', { class: 'cal-legend' }, FACES.map(([v, , label]) => { const s = el('span', { class: 'dot' }); s.style.background = FEEL_COLOUR[v]; return [s, ` ${label} `]; }).flat()),
+      el('h3', { class: 'group-head', text: 'Dream journal' }), dreams);
   }
 
   // ---------- chart ----------

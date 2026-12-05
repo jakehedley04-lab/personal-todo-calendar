@@ -60,6 +60,9 @@
 
   // Your own emoji for a kind (set by holding down its button), or the default.
   const emojiFor = (kind) => (state.settings.category_emojis || {})[kind] || CATS[kind].emoji;
+  // Line icons instead of colourful emoji (icons.js). catIcon shows a kind's icon (or your own emoji).
+  const ic = (name, cls) => window.Icons.svg(name, cls);
+  const catIcon = (kind) => window.Icons.forEmoji(emojiFor(kind));
 
   // ---------- state ----------
   const state = {
@@ -92,7 +95,7 @@
       document.querySelectorAll('.tabs [role=tab]').forEach((t) =>
         t.setAttribute('aria-selected', String(t === tab)));
       tab.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
-      resetAdd(); // changing tab closes the options and goes back to a Tomorrow task
+      showOptions(false); // changing tab closes the options but keeps your choices
       load();
     });
   });
@@ -161,13 +164,13 @@
       };
       parts.push(el('div', { class: 'routine-switch' },
         el('span', { class: 'rs-text' },
-          el('strong', { id: 'rs-label', text: '↻ Show daily routines' }),
+          el('strong', { id: 'rs-label' }, ic('repeat', 'inline'), 'Show daily routines'),
           el('small', { text: showRoutines ? `${routineCount} on this list` : `${routineCount} hidden` })),
         el('button', { type: 'button', role: 'switch', class: 'switch', 'aria-checked': String(showRoutines), 'aria-labelledby': 'rs-label', onclick: flip })));
     }
     if (state.view === 'today' && data.sleep_logged === false && new Date().getHours() < 14) {
       parts.push(el('a', { class: 'overdue-banner sleep-nudge', href: '#sleep' },
-        el('span', { text: '🌙 How did you sleep last night?' }), el('strong', { text: 'Log it' })));
+        el('span', {}, ic('moon', 'inline'), 'How did you sleep last night?'), el('strong', { text: 'Log it' })));
     }
     if (data.overdue_count) {
       const n = data.overdue_count;
@@ -205,7 +208,7 @@
       }
       if (item.yearly && !item.category) badges.push(el('span', { class: 'badge tag', text: 'Yearly' }));
     } else if (item.kind === 'step') {
-      meta.push(opts.inGoal ? (item.date ? shortDate(item.date) : 'No date') : `🎯 ${item.goal_title}`);
+      meta.push(opts.inGoal ? (item.date ? shortDate(item.date) : 'No date') : `Goal: ${item.goal_title}`);
     } else if (item.kind === 'goal') {
       badges.push(el('span', { class: 'badge goal', text: 'Goal deadline' }));
       if (item.steps_total) meta.push(`${item.steps_done}/${item.steps_total} steps done`);
@@ -218,7 +221,7 @@
     const onOpen = () => (opts.onOpen ? opts.onOpen(item) : openEdit(item.id));
     // Birthdays, concerts etc. aren't ticked off: show their icon instead of a tick circle.
     const left = cat
-      ? el('span', { class: 'item-icon', 'aria-hidden': 'true', text: emojiFor(item.category) })
+      ? el('span', { class: 'item-icon', 'aria-hidden': 'true' }, catIcon(item.category))
       : el('button', {
         type: 'button',
         class: 'check',
@@ -247,13 +250,13 @@
     $('view').replaceChildren(el('ul', { class: 'list' }, data.items.map((item) => {
       const badges = [];
       const cat = item.category && CATS[item.category];
-      if (cat) badges.push(el('span', { class: 'badge tag', text: `${emojiFor(item.category)} ${cat.label}` }));
+      if (cat) badges.push(el('span', { class: 'badge tag', text: cat.label }));
       else if (item.yearly) badges.push(el('span', { class: 'badge tag', text: 'Yearly' }));
-      if (item.kind === 'goal') badges.push(el('span', { class: 'badge goal', text: '🎯 Goal deadline' }));
+      if (item.kind === 'goal') badges.push(el('span', { class: 'badge goal', text: 'Goal deadline' }));
       if (item.early) badges.push(el('span', { class: 'badge early', text: 'Reminder' }));
       const meta = [shortDate(item.date)];
       if (item.kind === 'routine') meta.push('↻ ' + item.rule_text);
-      if (item.kind === 'step') meta.push(`🎯 ${item.goal_title}`);
+      if (item.kind === 'step') meta.push(`Goal: ${item.goal_title}`);
       return el('li', { class: 'item' }, el('button', {
         type: 'button', class: 'item-body solo with-side', onclick: () => openEdit(item.id),
       },
@@ -353,14 +356,14 @@
       sleep: 'Tap a day to see that night\'s sleep and dream.',
     };
     const modes = el('div', { class: 'seg cal-modes', role: 'radiogroup', 'aria-label': 'Show on the calendar' },
-      [['all', 'All'], ['gym', '🏋️ Gym'], ['diet', '🥗 Diet'], ['notes', '📝 Notes'], ['sleep', '🌙 Dreams']].map(([m, label]) => el('button', {
+      [['all', 'All'], ['gym', 'Gym', 'dumbbell'], ['diet', 'Diet', 'apple'], ['notes', 'Notes', 'doc'], ['sleep', 'Dreams', 'moon']].map(([m, label, icon]) => el('button', {
         type: 'button', role: 'radio', 'aria-checked': String(state.calMode === m),
         onclick: () => {
           state.calMode = m;
           try { localStorage.setItem('calMode', m); } catch { /* fine */ }
           load();
         },
-      }, label)));
+      }, icon ? ic(icon, 'inline') : null, label)));
     $('view').replaceChildren(modes, nav, grid, el('p', { class: 'cal-legend' }, legends[state.calMode]),
       el('p', { class: 'hint center', text: hints[state.calMode] }));
     if (daySheet.open && daySheetDate) renderDaySheet(daySheetDate);
@@ -414,7 +417,7 @@
         const parts = [];
         if (done.length) {
           parts.push(groupHead('Workout'), el('ul', { class: 'list' }, done.map((e) => el('li', { class: 'item' },
-            el('span', { class: 'item-icon', 'aria-hidden': 'true', text: U.KINDS[e.kind].icon }),
+            el('span', { class: 'item-icon', 'aria-hidden': 'true' }, ic(U.KINDS[e.kind].icon)),
             el('div', { class: 'item-body' },
               el('span', { class: 'item-title', text: e.name }),
               el('span', { class: 'item-meta', text: `${e.sets.length} set${e.sets.length > 1 ? 's' : ''} · ${U.summarise(e.kind, e.sets)}` }))))));
@@ -422,10 +425,10 @@
         if (weight) {
           const kg = weight.weight_kg;
           const shown = state.settings.weight_unit === 'lb' ? `${Math.round(kg * 2.20462262 * 10) / 10} lb` : `${Math.round(kg * 10) / 10} kg`;
-          parts.push(groupHead('Body weight'), el('p', { class: 'weight-line', text: `⚖️ ${shown}` }));
+          parts.push(groupHead('Body weight'), el('p', { class: 'weight-line' }, ic('scale', 'inline'), shown));
         }
         if (!parts.length) parts.push(el('div', { class: 'empty' }, el('p', { text: 'No workout logged on this day.' })));
-        parts.push(el('button', { type: 'button', class: 'block', onclick: () => openPage('gym', date) }, '🏋️ Open the gym tracker on this day'));
+        parts.push(el('button', { type: 'button', class: 'block', onclick: () => openPage('gym', date) }, ic('dumbbell', 'inline'), 'Open the gym tracker on this day'));
         box.replaceChildren(...parts);
       } else if (mode === 'diet') {
         const d = await api(`/api/diet?date=${date}`);
@@ -433,13 +436,13 @@
         if (d.foods.length) {
           parts.push(groupHead(`Food · ${d.foods.filter((f) => f.eaten).length} of ${d.foods.length} eaten`),
             el('ul', { class: 'list' }, d.foods.map((f) => el('li', { class: 'item' + (f.eaten ? '' : ' is-done') },
-              el('span', { class: 'item-icon', 'aria-hidden': 'true', text: f.eaten ? '✅' : '◻️' }),
+              el('span', { class: 'item-icon', 'aria-hidden': 'true' }, ic(f.eaten ? 'check-circle' : 'circle')),
               el('div', { class: 'item-body' }, el('span', { class: 'item-title', text: f.name }))))));
           const t = d.totals.eaten;
           parts.push(el('p', { class: 'diet-line', text: `Eaten: ${t.calories} kcal · protein ${t.protein}g · carbs ${t.carbs}g · fat ${t.fat}g · sat fat ${t.sat_fat}g · fibre ${t.fibre}g` }));
         }
-        parts.push(el('p', { class: 'diet-line', text: `💧 ${d.water.glasses} of ${d.water.target} glasses${d.water.glasses >= d.water.target ? ' ✓' : ''}` }));
-        parts.push(el('button', { type: 'button', class: 'block', onclick: () => openPage('diet', date) }, '🥗 Open the diet tracker on this day'));
+        parts.push(el('p', { class: 'diet-line' }, ic('drop', 'inline'), `${d.water.glasses} of ${d.water.target} glasses${d.water.glasses >= d.water.target ? ' ✓' : ''}`));
+        parts.push(el('button', { type: 'button', class: 'block', onclick: () => openPage('diet', date) }, ic('apple', 'inline'), 'Open the diet tracker on this day'));
         box.replaceChildren(...parts);
       } else if (mode === 'sleep') {
         const z = await api(`/api/sleep?date=${date}`);
@@ -448,15 +451,16 @@
         const parts = [];
         if (e) {
           const face = e.feeling ? U.FACES[e.feeling - 1] : null;
-          parts.push(groupHead('Sleep'), el('p', { class: 'weight-line', text:
-            `${e.bedtime && e.wake_time ? `🛏️ ${e.bedtime} → ${e.wake_time} · ${U.hm(e.minutes)}` : 'No times logged'}${face ? `  ·  ${face[1]} ${face[2]}` : ''}` }));
-          parts.push(groupHead('🌙 Dream'), e.dream
+          parts.push(groupHead('Sleep'), el('p', { class: 'weight-line' },
+            e.bedtime && e.wake_time ? [ic('bed', 'inline'), `${e.bedtime} → ${e.wake_time} · ${U.hm(e.minutes)}`] : 'No times logged',
+            face ? [el('span', { class: 'sep-dot', text: ' · ' }), ic(`face${face[0]}`, 'inline'), face[2]] : null));
+          parts.push(groupHead('Dream'), e.dream
             ? el('div', { class: 'note-card dream static' }, el('span', { class: 'note-text', text: e.dream }))
             : el('p', { class: 'nothing', text: 'No dream written down.' }));
         } else {
           parts.push(el('div', { class: 'empty' }, el('p', { text: 'No sleep logged for this night.' })));
         }
-        parts.push(el('button', { type: 'button', class: 'block', onclick: () => openPage('sleep', date) }, e ? '🌙 Open in the sleep tracker' : '🌙 Log this night'));
+        parts.push(el('button', { type: 'button', class: 'block', onclick: () => openPage('sleep', date) }, ic('moon', 'inline'), e ? 'Open in the sleep tracker' : 'Log this night'));
         box.replaceChildren(...parts);
       } else if (mode === 'notes') {
         const n = await api(`/api/notes?date=${date}`);
@@ -467,7 +471,7 @@
             onclick: () => { daySheet.close(); window.Notes.openEditor({ note, onDone: reopen }); },
           }, el('span', { class: 'note-text', text: note.body }))))]
           : [el('div', { class: 'empty' }, el('p', { text: 'No notes on this day.' }))]),
-        el('button', { type: 'button', class: 'block', onclick: () => { daySheet.close(); window.Notes.openEditor({ date, onDone: reopen }); } }, '📝 Add a note for this day'));
+        el('button', { type: 'button', class: 'block', onclick: () => { daySheet.close(); window.Notes.openEditor({ date, onDone: reopen }); } }, ic('doc', 'inline'), 'Add a note for this day'));
       }
     } catch (err) {
       box.replaceChildren(el('p', { class: 'error', text: err.message }));
@@ -600,25 +604,23 @@
     });
   }
 
-  const EMOJI_CHOICES = [
-    '🎂', '🎁', '🎉', '🥳', '🎈', '🍰', '🧁', '💐', '🌹', '💍', '💖', '❤️', '💑', '🥂', '🍾', '👶',
-    '🎄', '🎅', '⛄', '❄️', '🎃', '🐣', '🕎', '🪔', '🏖️', '✈️', '🌴', '🏝️', '🧳', '⛱️', '🗺️', '🏔️',
-    '🎵', '🎸', '🎤', '🎶', '🎧', '🎟️', '🎭', '🎬', '⚽', '🏟️', '📅', '📌', '⭐', '🎯', '🎓', '💼',
-    '✅', '📝', '🛒', '🏠', '🏋️', '🐶', '🚗', '💊',
+  const EMOJI_CHOICES = [ // each shows as its line icon
+    '🎂', '🎁', '🎉', '💍', '❤️', '🎄', '✈️', '🏖️', '🧳', '🎵', '🎤', '🎟️', '⚽', '🎓', '💼', '📅',
+    '📌', '⭐', '🎯', '✅', '📝', '🛒', '🏠', '🚗', '🐶', '💊', '🏋️', '📚',
   ];
   const emojiSheet = $('emoji-sheet');
   let emojiKind = null;
 
   function openEmojiSheet(kind) {
     emojiKind = kind;
-    $('emoji-title').textContent = `${CATS[kind].label} emoji`;
-    $('emoji-current').textContent = emojiFor(kind);
+    $('emoji-title').textContent = `${CATS[kind].label} icon`;
+    $('emoji-current').replaceChildren(catIcon(kind));
     $('emoji-input').value = '';
     $('emoji-error').textContent = '';
     $('emoji-grid').replaceChildren(...EMOJI_CHOICES.map((e) => el('button', {
       type: 'button', class: 'emoji-choice', role: 'option', 'aria-selected': String(e === emojiFor(kind)),
       'aria-label': e, onclick: () => saveEmoji(e),
-    }, e)));
+    }, window.Icons.forEmoji(e))));
     emojiSheet.showModal();
   }
 
@@ -630,7 +632,7 @@
       state.settings = r.settings;
       refreshEmojis();
       emojiSheet.close();
-      toast(`${emojiFor(emojiKind)} ${CATS[emojiKind].label}`);
+      toast(`${CATS[emojiKind].label} icon updated`);
       load();
     } catch (err) {
       $('emoji-error').textContent = err.message;
@@ -640,10 +642,10 @@
   /** Show your emoji choices on the kind buttons and in the edit screen's list. */
   function refreshEmojis() {
     document.querySelectorAll('.kind-grid [data-kind]').forEach((b) => {
-      b.querySelector('span').textContent = emojiFor(b.dataset.kind);
+      b.querySelector('span').replaceChildren(catIcon(b.dataset.kind));
     });
     [...$('edit-category').options].forEach((o) => {
-      if (o.value !== 'task') o.textContent = `${emojiFor(o.value)} ${CATS[o.value].label}`;
+      if (o.value !== 'task') o.textContent = CATS[o.value].label;
     });
   }
 
@@ -692,7 +694,7 @@
     $('day-save').disabled = true;
     try {
       await send('POST', '/api/tasks', body);
-      toast(`${emojiFor(dayKind)} Added`);
+      toast(`${CATS[dayKind].label} added`);
       showDayPanel('list');
       await load(); // refreshes the grid and this sheet
     } catch (err) {
@@ -720,7 +722,6 @@
         month = m;
         parts.push(groupHead(formatDate(`${m}-01`, { month: 'long', year: 'numeric' })), el('div', { class: 'event-list' }));
       }
-      const emoji = it.category ? emojiFor(it.category) : '📅';
       const kindLabel = it.category ? CATS[it.category].label : 'Yearly';
       const big = it.days_away === 0 ? 'Today' : it.days_away === 1 ? '1' : String(it.days_away);
       const unit = it.days_away === 0 ? '' : it.days_away === 1 ? 'day' : 'days';
@@ -733,7 +734,7 @@
         el('span', { class: 'event-num', text: big }),
         unit ? el('span', { class: 'event-unit', text: unit }) : null),
       el('div', { class: 'event-main' },
-        el('span', { class: 'event-title' }, el('span', { class: 'event-emoji', 'aria-hidden': 'true', text: emoji }), it.title),
+        el('span', { class: 'event-title' }, el('span', { class: 'event-emoji', 'aria-hidden': 'true' }, it.category ? catIcon(it.category) : ic('calendar')), it.title),
         el('span', { class: 'item-meta', text: `${formatDate(it.date, { weekday: 'short', day: 'numeric', month: 'long' })} · ${kindLabel}${it.kind === 'routine' ? ' · every year' : ''}` }))));
     }
     $('view').replaceChildren(...parts);
@@ -802,7 +803,7 @@
       el('div', { class: 'goal-head' },
         tick,
         el('button', { type: 'button', class: 'goal-title', onclick: () => openEdit(g.id) },
-          el('span', { class: 'goal-name', text: '🎯 ' + g.title }),
+          el('span', { class: 'goal-name' }, ic('target', 'inline goal-ico'), g.title),
           el('span', { class: 'item-meta', text: sub.join(' · ') })),
         countdown),
       bar,
@@ -811,9 +812,9 @@
     if (g.steps_total && g.steps_done === g.steps_total && !g.done) {
       card.append(el('button', { type: 'button', class: 'primary block complete-goal',
         onclick: async () => {
-          try { await send('POST', `/api/tasks/${g.id}/done`, { done: true }); toast('🎉 Goal complete!'); load(); }
+          try { await send('POST', `/api/tasks/${g.id}/done`, { done: true }); toast('Goal complete!'); load(); }
           catch (err) { toast(err.message); }
-        } }, 'All steps done: complete goal 🎉'));
+        } }, 'All steps done: complete goal'));
     }
 
     if (!g.done || g.steps_total) {
@@ -868,16 +869,6 @@
     addOptions.classList.toggle('hidden', !show);
     $('add-adjust').setAttribute('aria-expanded', String(show));
     $('add-adjust').classList.toggle('on', show);
-    updateSummary();
-  }
-  /** Back to the default: a one-off task for TOMORROW, options closed.
-   *  Only happens when you change tab or page (or refresh); otherwise your choices stick. */
-  function resetAdd() {
-    showOptions(false);
-    setType('specific');
-    setWhen('tomorrow');
-    $('add-remind').value = '';
-    addRoutineEditor.reset();
     updateSummary();
   }
   /** Small line under the box saying where the task will go, while you type. */
@@ -1044,7 +1035,7 @@
       const n = goalDrafts.length;
       goalSheet.close();
       resetGoalForm();
-      toast(`🎯 Goal added${n ? ` with ${n} step${n > 1 ? 's' : ''}` : ''}`);
+      toast(`Goal added${n ? ` with ${n} step${n > 1 ? 's' : ''}` : ''}`);
       load();
     } catch (err) {
       $('goal-error').textContent = err.message;
@@ -1106,7 +1097,7 @@
       // Goals: deadline (optional) + reminder. Steps: optional date, part of a goal.
       const isGoal = task.type === 'goal';
       const isStep = task.type === 'step';
-      $('edit-goal-line').textContent = isStep && goal ? `Step of 🎯 ${goal.title}` : '';
+      $('edit-goal-line').textContent = isStep && goal ? `Step of ${goal.title}` : '';
       $('edit-remind-wrap').classList.toggle('hidden', isStep);
       if (isGoal || isStep) {
         $('edit-heading').textContent = isGoal ? 'Edit goal' : 'Edit step';
@@ -1266,7 +1257,7 @@
   function openPrompt(kind, items, info) {
     promptKind = kind;
     const evening = kind === 'evening';
-    $('prompt-icon').textContent = evening ? '🌙' : '☀️';
+    $('prompt-icon').replaceChildren(ic(evening ? 'moon' : 'sun'));
     $('prompt-title').textContent = evening ? 'Move these to tomorrow?' : 'Add these to today?';
     $('prompt-sub').textContent = evening
       ? `It's after ${info.end_of_day_time || 'your end-of-day time'}, and these are still to do today.`
@@ -1283,7 +1274,7 @@
       const { item } = row;
       const meta = [];
       if (!evening && item.date) meta.push(`Was due ${shortDate(item.date)}`);
-      if (item.kind === 'step') meta.push(`🎯 ${item.goal_title}`);
+      if (item.kind === 'step') meta.push(`Goal: ${item.goal_title}`);
       const check = el('button', {
         type: 'button', class: 'check', role: 'checkbox', 'aria-checked': String(row.checked),
         'aria-label': `${evening ? 'Move' : 'Add'} ${item.title}`,
@@ -1446,7 +1437,7 @@
       }
     }
     window.scrollTo(0, 0);
-    resetAdd();
+    showOptions(false); // keeps your choices; only opening the app starts on Tomorrow
     return state.page === 'home' ? load() : refreshPage();
   }
   window.addEventListener('hashchange', route);
@@ -1465,6 +1456,7 @@
   });
 
   setWhen('tomorrow'); // new tasks go on tomorrow unless you change it
+  refreshEmojis();
   api('/api/settings').then((r) => {
     state.settings = r.settings;
     if (r.settings.theme && r.settings.theme !== window.Theme.get()) { window.Theme.set(r.settings.theme); markTheme(); }
